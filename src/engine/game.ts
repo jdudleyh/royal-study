@@ -25,8 +25,10 @@ export const DEFAULT_SETTINGS: Settings = {
   minTargetDistance: 3,
 };
 
+/** Allowed range for `minTargetDistance`. RULES §6 rejects anything closer than 3. */
+export const LOWEST_MIN_TARGET_DISTANCE = 3;
 /** At every level, every board has a target at least this far away. */
-export const MAX_MIN_TARGET_DISTANCE = 8;
+export const HIGHEST_MIN_TARGET_DISTANCE = 8;
 
 /** Invalid actions never throw: they return a reason and leave the game unchanged. */
 export type ActionResult =
@@ -48,17 +50,33 @@ function accept(state: GameState): ActionResult {
   return { ok: true, state };
 }
 
-function checkSettings(settings: Settings): void {
-  const { studyTimerSeconds, targetPoints, maxCards, minTargetDistance } = settings;
+/**
+ * Why these settings can't be used, or null if they can. Checks even what the types
+ * promise, because saved games and share links arrive as untyped data.
+ */
+function settingsProblem(settings: Settings): string | null {
+  if (typeof settings !== 'object' || settings === null) return 'settings must be an object';
+  const { level, mode, studyTimerSeconds, targetPoints, maxCards, minTargetDistance } = settings;
   const isPositiveInteger = (value: number) => Number.isInteger(value) && value >= 1;
-  if (studyTimerSeconds !== null && !(studyTimerSeconds > 0)) {
-    throw new Error('studyTimerSeconds must be positive or null');
+  if (![1, 2, 3].includes(level)) return 'level must be 1, 2 or 3';
+  if (!['practice', 'challenge'].includes(mode)) return 'mode must be practice or challenge';
+  if (studyTimerSeconds !== null && !(Number.isFinite(studyTimerSeconds) && studyTimerSeconds > 0)) {
+    return 'studyTimerSeconds must be positive or null';
   }
-  if (!isPositiveInteger(targetPoints)) throw new Error('targetPoints must be a positive integer');
-  if (!isPositiveInteger(maxCards)) throw new Error('maxCards must be a positive integer');
-  if (!isPositiveInteger(minTargetDistance) || minTargetDistance > MAX_MIN_TARGET_DISTANCE) {
-    throw new Error(`minTargetDistance must be an integer from 1 to ${MAX_MIN_TARGET_DISTANCE}`);
+  if (!isPositiveInteger(targetPoints)) return 'targetPoints must be a positive integer';
+  if (!isPositiveInteger(maxCards)) return 'maxCards must be a positive integer';
+  if (
+    !Number.isInteger(minTargetDistance) ||
+    minTargetDistance < LOWEST_MIN_TARGET_DISTANCE ||
+    minTargetDistance > HIGHEST_MIN_TARGET_DISTANCE
+  ) {
+    return `minTargetDistance must be an integer from ${LOWEST_MIN_TARGET_DISTANCE} to ${HIGHEST_MIN_TARGET_DISTANCE}`;
   }
+  return null;
+}
+
+function setupProblem(settings: Settings, seed: number): string | null {
+  return settingsProblem(settings) ?? (Number.isInteger(seed) ? null : 'seed must be an integer');
 }
 
 function drawRound(settings: Settings, rng: number, board: Position): [Round, number] {
@@ -79,9 +97,13 @@ function drawRound(settings: Settings, rng: number, board: Position): [Round, nu
   return [round, after];
 }
 
-/** Starts a solo game, RULES §5: one card sets up the board, the next is the target. */
+/**
+ * Starts a solo game, RULES §5: one card sets up the board, the next is the target.
+ * Throws on unusable settings; use `replay` for untrusted data.
+ */
 export function createGame(settings: Settings, seed: number): GameState {
-  checkSettings(settings);
+  const problem = setupProblem(settings, seed);
+  if (problem) throw new Error(problem);
   const [board, afterBoard] = drawCard(seed);
   const [round, rng] = drawRound(settings, afterBoard, board);
   return {
@@ -207,26 +229,37 @@ function reduce(state: GameState, action: Action): ActionResult {
       return timeOut(state);
     case 'nextRound':
       return nextRound(state);
+    default: {
+      const unknownAction: never = action; // compile error if a case is missing
+      return reject(`Unknown action: ${JSON.stringify(unknownAction)}`);
+    }
   }
 }
 
 /** Applies one action. Only accepted actions are added to the action log. */
 export function applyAction(state: GameState, action: Action): ActionResult {
+  if (typeof action !== 'object' || action === null) return reject('An action must be an object');
   const result = reduce(state, action);
   if (!result.ok) return result;
   return accept({ ...result.state, actionLog: [...state.actionLog, action] });
 }
 
-/** Rebuilds a game from its action log. Stops at the first action that is invalid. */
+/**
+ * Rebuilds a game from its action log. Safe for untrusted data: bad settings, or the
+ * first invalid action, give a reason instead of throwing.
+ */
 export function replay(
   settings: Settings,
   seed: number,
   actions: readonly Action[],
 ): ActionResult {
+  const problem = setupProblem(settings, seed);
+  if (problem) return reject(problem);
+  if (!Array.isArray(actions)) return reject('The action log must be a list');
   let state = createGame(settings, seed);
   for (const [index, action] of actions.entries()) {
     const result = applyAction(state, action);
-    if (!result.ok) return reject(`Action ${index} (${action.type}): ${result.reason}`);
+    if (!result.ok) return reject(`Action ${index}: ${result.reason}`);
     state = result.state;
   }
   return accept(state);

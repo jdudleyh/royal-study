@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
+import { allLegalPositions } from '../../src/engine/cards';
 import { legalMoves } from '../../src/engine/moves';
 import {
   DEFAULT_SETTINGS,
-  MAX_MIN_TARGET_DISTANCE,
+  HIGHEST_MIN_TARGET_DISTANCE,
+  LOWEST_MIN_TARGET_DISTANCE,
   applyAction,
   createGame,
   replay,
@@ -67,10 +69,30 @@ describe('createGame', () => {
       { targetPoints: 0 },
       { maxCards: 1.5 },
       { studyTimerSeconds: 0 },
-      { minTargetDistance: 0 },
-      { minTargetDistance: MAX_MIN_TARGET_DISTANCE + 1 },
+      { minTargetDistance: LOWEST_MIN_TARGET_DISTANCE - 1 },
+      { minTargetDistance: HIGHEST_MIN_TARGET_DISTANCE + 1 },
+      { level: 4 as Level },
+      { mode: 'other' as Settings['mode'] },
     ];
     for (const settings of bad) expect(() => start(settings)).toThrow();
+    expect(() => start({}, Number.NaN)).toThrow();
+  });
+
+  test('never allows targets closer than 3, RULES §6', () => {
+    expect(LOWEST_MIN_TARGET_DISTANCE).toBe(3);
+  });
+
+  test('can always find a target at the highest minimum distance', { timeout: 30_000 }, () => {
+    // Checked for every board once; a sample keeps the test fast. Level 3 is the
+    // hardest case, because extra transforms only bring targets closer.
+    const boards = allLegalPositions().filter((_, index) => index % 160 === 0);
+    const stuck = boards.filter(
+      (board) =>
+        !allLegalPositions().some(
+          (target) => optimalCost(board, target, 3) >= HIGHEST_MIN_TARGET_DISTANCE,
+        ),
+    );
+    expect(stuck).toEqual([]);
   });
 });
 
@@ -171,6 +193,41 @@ describe('moves and transforms', () => {
   });
 });
 
+describe('mixing moves and transforms', () => {
+  /** A level 3 game whose first optimal plan has both transforms and 2 or more moves. */
+  function mixedGame(): { state: GameState; transforms: Action[]; moves: Action[] } {
+    for (let seed = 1; seed <= 100; seed++) {
+      const state = start({ level: 3 }, seed);
+      const actions = plan(state);
+      const transforms = actions.filter((action) => action.type === 'transform');
+      const moves = actions.filter((action) => action.type === 'move');
+      if (transforms.length > 0 && moves.length > 1) return { state, transforms, moves };
+    }
+    throw new Error('No mixed plan found');
+  }
+
+  test('a round can end on a transform', () => {
+    const { state, transforms, moves } = mixedGame();
+    const nearlyDone = play(state, optimalBid(state), ...moves, ...transforms.slice(0, -1));
+    expect(nearlyDone.phase).toBe('executing');
+    const done = play(nearlyDone, ...transforms.slice(-1));
+    expect(done.phase).toBe('roundOver');
+    expect(done.round.result).toMatchObject({ outcome: 'matched', point: true });
+  });
+
+  test('transforms can come between moves', () => {
+    const { state, transforms, moves } = mixedGame();
+    const done = play(
+      state,
+      optimalBid(state),
+      ...moves.slice(0, 1),
+      ...transforms,
+      ...moves.slice(1),
+    );
+    expect(done.round.result).toMatchObject({ outcome: 'matched', point: true });
+  });
+});
+
 describe('undo', () => {
   test('takes back moves and transforms, lowering the counter', () => {
     const before = play(start({ level: 3 }), { type: 'bid', value: 9 });
@@ -268,6 +325,43 @@ describe('replay', () => {
   test('reports an invalid log instead of throwing', () => {
     const { settings, seed, actionLog } = playedGame();
     expect(replay(settings, seed, actionLog.slice(1)).ok).toBe(false);
+  });
+
+  test('reports corrupt data instead of throwing', () => {
+    const { settings, seed, actionLog } = playedGame();
+    const rejected = { ok: false, reason: expect.any(String) };
+    const badSettings: unknown[] = [
+      null,
+      {},
+      { ...settings, level: 4 },
+      { ...settings, level: '3' },
+      { ...settings, mode: 'other' },
+      { ...settings, studyTimerSeconds: '60' },
+      { ...settings, maxCards: 0 },
+      { ...settings, minTargetDistance: 1 },
+    ];
+    for (const bad of badSettings) {
+      expect(replay(bad as Settings, seed, actionLog)).toEqual(rejected);
+    }
+    for (const bad of [null, '7', 1.5]) {
+      expect(replay(settings, bad as number, actionLog)).toEqual(rejected);
+    }
+    expect(replay(settings, seed, null as unknown as Action[])).toEqual(rejected);
+  });
+
+  test('unknown or malformed actions are rejected', () => {
+    const state = play(start({ level: 3 }), { type: 'bid', value: 5 });
+    const badActions: unknown[] = [
+      null,
+      'undo',
+      {},
+      { type: 'other' },
+      { type: 'move', piece: 'P', to: 0 },
+      { type: 'move', piece: 'K', to: 99 },
+      { type: 'transform', op: 'spin' },
+    ];
+    for (const bad of badActions) expectRejected(state, bad as Action);
+    expectRejected(start(), { type: 'bid', value: '5' } as unknown as Action);
   });
 
   test('a rejected action leaves the state and its log untouched', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { encodePosition } from '../../src/engine/board';
+import { decodePosition, encodePosition } from '../../src/engine/board';
 import { allLegalPositions, drawCard } from '../../src/engine/cards';
 import { applyMove, legalMoves } from '../../src/engine/moves';
 import {
@@ -70,6 +70,16 @@ describe('optimalCost', () => {
     expect(optimalCost(BOX_PHOTO, flipped, 3)).toBe(1);
   });
 
+  test.each([
+    [2, 10, '01265', '06483'],
+    [3, 9, '01245', '48523'],
+  ] as const)('at level %i reaches the RULES §7 maximum of %i', (level, max, fromKey, targetKey) => {
+    const from = decodePosition(fromKey);
+    expect(optimalCost(from, decodePosition(targetKey), level)).toBe(max);
+    const costs = allLegalPositions().map((target) => optimalCost(from, target, level));
+    expect(Math.max(...costs)).toBe(max);
+  });
+
   test('takes under 50 ms without a cached search', () => {
     const times = randomPairs(77, 5).map(([from, target]) => {
       const start = performance.now();
@@ -94,6 +104,20 @@ describe('targetsCloserThan', () => {
 });
 
 describe('200 seeded random pairs', () => {
+  test('average out as RULES §7 says', { timeout: 30_000 }, () => {
+    // Both levels per pair, so they share one cached search.
+    const costs = randomPairs(11, 200).map(
+      ([from, to]) => [optimalCost(from, to, 1), optimalCost(from, to, 3)] as const,
+    );
+    const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+    const level1 = costs.map(([cost]) => cost);
+    const level3 = costs.map(([, cost]) => cost);
+    expect(Math.abs(mean(level1) - 7.2)).toBeLessThan(0.5);
+    expect(Math.abs(mean(level3) - 5.4)).toBeLessThan(0.5);
+    const shortened = level3.filter((cost, i) => cost < level1[i]!).length / costs.length;
+    expect(Math.abs(shortened - 2 / 3)).toBeLessThan(0.1);
+  });
+
   test('respect the RULES §7 bounds, and every plan reaches its target', { timeout: 30_000 }, () => {
     for (const [from, target] of randomPairs(2024, 200)) {
       const [level1, level2, level3] = LEVELS.map((level) => optimalCost(from, target, level)) as [
@@ -103,6 +127,7 @@ describe('200 seeded random pairs', () => {
       ];
       expect(level1).toBeLessThanOrEqual(13);
       expect(level2).toBeLessThanOrEqual(level1);
+      expect(level2).toBeLessThanOrEqual(10);
       expect(level3).toBeLessThanOrEqual(level2);
       expect(level3).toBeLessThanOrEqual(9);
 
