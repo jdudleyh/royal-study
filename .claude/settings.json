@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm ci)",
+      "Bash(npm run *)",
+      "Bash(npm test)",
+      "Bash(npm test *)",
+      "Bash(npx vitest *)",
+      "Bash(npx tsc *)",
+      "Bash(npx tsx *)",
+      "Bash(npx eslint *)",
+      "Bash(npm create vite@latest *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git init)",
+      "Bash(ls *)",
+      "Bash(mkdir *)",
+      "Bash(npx playwright *)",
+      "Bash(npm run e2e *)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(rm -rf *)",
+      "Bash(npm publish *)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}
