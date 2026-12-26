@@ -1,5 +1,5 @@
 import { encodePosition } from './board';
-import { drawCard } from './cards';
+import { DIFFICULTY_BANDS, drawCard } from './cards';
 import { applyMove, legalMoves } from './moves';
 import { optimalCost } from './solver';
 import { ALLOWED_OPS, applyTransform } from './transforms';
@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   targetPoints: 6,
   maxCards: 10,
   minTargetDistance: 3,
+  difficulty: 'any',
 };
 
 /** How far above the optimal count a bid may be and still score, RULES §5. */
@@ -59,7 +60,8 @@ function accept(state: GameState): ActionResult {
  */
 export function settingsProblem(settings: Settings): string | null {
   if (typeof settings !== 'object' || settings === null) return 'settings must be an object';
-  const { level, mode, studyTimerSeconds, targetPoints, maxCards, minTargetDistance } = settings;
+  const { level, mode, studyTimerSeconds, targetPoints, maxCards, minTargetDistance, difficulty } =
+    settings;
   const isPositiveInteger = (value: number) => Number.isInteger(value) && value >= 1;
   if (![1, 2, 3].includes(level)) return 'level must be 1, 2 or 3';
   if (!['practice', 'challenge'].includes(mode)) return 'mode must be practice or challenge';
@@ -75,6 +77,13 @@ export function settingsProblem(settings: Settings): string | null {
   ) {
     return `minTargetDistance must be an integer from ${LOWEST_MIN_TARGET_DISTANCE} to ${HIGHEST_MIN_TARGET_DISTANCE}`;
   }
+  if (!Object.keys(DIFFICULTY_BANDS).includes(difficulty)) {
+    return 'difficulty must be any, easy, medium or hard';
+  }
+  // A higher minimum could leave a band without cards.
+  if (difficulty !== 'any' && minTargetDistance !== LOWEST_MIN_TARGET_DISTANCE) {
+    return `minTargetDistance must be ${LOWEST_MIN_TARGET_DISTANCE} with a difficulty band`;
+  }
   return null;
 }
 
@@ -87,6 +96,7 @@ function drawRound(settings: Settings, rng: number, board: Position): [Round, nu
     from: board,
     level: settings.level,
     minDistance: settings.minTargetDistance,
+    difficulty: settings.difficulty,
   });
   const round: Round = {
     startBoard: board,

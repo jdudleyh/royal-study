@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { encodePosition, isLegalPosition } from '../../src/engine/board';
-import { allLegalPositions, drawCard } from '../../src/engine/cards';
+import { DIFFICULTY_BANDS, allLegalPositions, drawCard } from '../../src/engine/cards';
 import type { DrawOptions } from '../../src/engine/cards';
-import { optimalCost } from '../../src/engine/solver';
+import { distance, optimalCost } from '../../src/engine/solver';
 import type { Level, Position } from '../../src/engine/types';
 
 function drawKeys(seed: number, count: number): string[] {
@@ -59,6 +59,39 @@ describe('drawCard', () => {
     const level3Costs = (cards: Position[]) => cards.map((card) => optimalCost(from, card, 3));
     expect(Math.min(...level3Costs(drawMany(1, 6)))).toBeLessThan(6);
     expect(Math.min(...level3Costs(drawMany(3, 6)))).toBe(6);
+  });
+
+  test('has the difficulty bands of RULES §6', () => {
+    expect(DIFFICULTY_BANDS).toEqual({
+      any: { min: 0, max: Infinity },
+      easy: { min: 3, max: 5 },
+      medium: { min: 6, max: 8 },
+      hard: { min: 9, max: Infinity },
+    });
+  });
+
+  test.each(LEVELS)('keeps to the band, and to the minimum of 3, at level %i', (level) => {
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      const { min, max } = DIFFICULTY_BANDS[difficulty];
+      let state = 1;
+      for (let i = 0; i < 40; i++) {
+        const [card, after] = drawCard(state, { from, level, difficulty });
+        state = after;
+        expect(distance(from, card)).toBeGreaterThanOrEqual(min);
+        expect(distance(from, card)).toBeLessThanOrEqual(max);
+        expect(optimalCost(from, card, level)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  test('every band has cards from every board', { timeout: 30_000 }, () => {
+    // Checked for every board once (fewest: 793); a sample keeps the test fast. Level 3
+    // is the hardest case, because extra transforms only rule out more targets.
+    for (const board of allLegalPositions().filter((_, index) => index % 160 === 0)) {
+      for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+        expect(() => drawCard(1, { from: board, level: 3, difficulty })).not.toThrow();
+      }
+    }
   });
 
   /** How many draws land in each tenth of the eligible cards. */

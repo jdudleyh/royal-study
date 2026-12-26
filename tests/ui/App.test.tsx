@@ -97,6 +97,39 @@ describe('a round', () => {
   });
 });
 
+describe('card difficulty', () => {
+  const targetLabel = () =>
+    screen.getByRole('img', { name: /^Target card/ }).getAttribute('aria-label')!;
+
+  test('is used for the cards and remembered', () => {
+    startGame(1, [/^Hard$/]);
+    const { round } = createGame({ ...DEFAULT_SETTINGS, difficulty: 'hard' }, SEED);
+    for (const piece of PIECES) {
+      expect(targetLabel()).toContain(`${PIECE_NAMES[piece]} ${squareName(round.target[piece])}`);
+    }
+    cleanup();
+    render(<App />);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Hard' }).checked).toBe(true);
+  });
+
+  test('games and settings saved before it existed still load', () => {
+    startGame(2);
+    press('Lock in bid');
+    const target = targetLabel();
+    cleanup();
+    for (const key of ['royal-study/game', 'royal-study/prefs']) {
+      const saved = JSON.parse(localStorage.getItem(key)!) as { settings: object };
+      const settings = { ...saved.settings, difficulty: undefined };
+      localStorage.setItem(key, JSON.stringify({ ...saved, settings }));
+    }
+    render(<App />);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Any' }).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^2:/ }).checked).toBe(true);
+    press(/Resume game/);
+    expect(targetLabel()).toBe(target);
+  });
+});
+
 describe('show solution', () => {
   const steps = () => screen.getByRole('status').textContent;
 

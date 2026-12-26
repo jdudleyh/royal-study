@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { MAX_BID_ABOVE_OPTIMAL } from '../engine/game';
-import type { Level, Mode, Settings as GameSettings } from '../engine/types';
+import type { Difficulty, Level, Mode, Settings as GameSettings } from '../engine/types';
 import { loadBugReports } from './bugReports';
 import type { Prefs, SavedGame } from './persistence';
 import { canVibrate } from './platform';
@@ -14,6 +14,12 @@ const LEVELS: readonly Choice<Level>[] = [
   { value: 1, label: '1: Moves only' },
   { value: 2, label: '2: Rotate card' },
   { value: 3, label: '3: Rotate + flip' },
+];
+const DIFFICULTIES: readonly Choice<Difficulty>[] = [
+  { value: 'any', label: 'Any' },
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Hard' },
 ];
 const MODES: readonly Choice<Mode>[] = [
   { value: 'practice', label: 'Practice (undo)' },
@@ -103,6 +109,12 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
           choices={LEVELS}
           value={settings.level}
           onChange={(level) => update({ level })}
+        />
+        <Choices
+          legend="Card difficulty"
+          choices={DIFFICULTIES}
+          value={settings.difficulty}
+          onChange={(difficulty) => update({ difficulty })}
         />
         <Choices
           legend="Mode"

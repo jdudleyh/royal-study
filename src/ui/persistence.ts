@@ -24,6 +24,11 @@ function read(key: string): Record<string, unknown> | null {
   }
 }
 
+/** Settings saved before the difficulty setting existed don't have it. */
+function readSettings(value: unknown): Settings {
+  return { difficulty: DEFAULT_SETTINGS.difficulty, ...(value as Omit<Settings, 'difficulty'>) };
+}
+
 function write(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -49,7 +54,11 @@ export function saveGame({ state, deadline }: SavedGame): void {
 export function loadGame(): SavedGame | null {
   const saved = read(GAME_KEY);
   if (!saved) return null;
-  const result = replay(saved.settings as Settings, saved.seed as number, saved.actionLog as Action[]);
+  const result = replay(
+    readSettings(saved.settings),
+    saved.seed as number,
+    saved.actionLog as Action[],
+  );
   if (!result.ok || result.state.phase === 'gameOver') return null;
   const deadline = typeof saved.deadline === 'number' ? saved.deadline : null;
   return { state: result.state, deadline };
@@ -62,7 +71,7 @@ export function savePrefs(prefs: Prefs): void {
 export function loadPrefs(): Prefs {
   const saved = read(PREFS_KEY);
   if (!saved) return DEFAULT_PREFS;
-  const settings = saved.settings as Settings;
+  const settings = readSettings(saved.settings);
   return {
     settings: settingsProblem(settings) === null ? settings : DEFAULT_PREFS.settings,
     haptics: saved.haptics !== false,

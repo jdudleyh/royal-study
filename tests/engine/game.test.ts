@@ -9,7 +9,7 @@ import {
   createGame,
   replay,
 } from '../../src/engine/game';
-import { optimalCost, solve } from '../../src/engine/solver';
+import { distance, optimalCost, solve } from '../../src/engine/solver';
 import type { Action, GameState, Level, Settings } from '../../src/engine/types';
 
 const LEVELS: readonly Level[] = [1, 2, 3];
@@ -71,6 +71,8 @@ describe('createGame', () => {
       { studyTimerSeconds: 0 },
       { minTargetDistance: LOWEST_MIN_TARGET_DISTANCE - 1 },
       { minTargetDistance: HIGHEST_MIN_TARGET_DISTANCE + 1 },
+      { difficulty: 'other' as Settings['difficulty'] },
+      { difficulty: 'easy', minTargetDistance: LOWEST_MIN_TARGET_DISTANCE + 1 },
       { level: 4 as Level },
       { mode: 'other' as Settings['mode'] },
     ];
@@ -97,6 +99,14 @@ describe('createGame', () => {
 });
 
 describe('a full game', () => {
+  test('draws every card from the chosen difficulty band', () => {
+    let state = start({ level: 3, difficulty: 'hard' });
+    for (let card = 1; card <= 5; card++) {
+      expect(distance(state.board, state.round.target)).toBeGreaterThanOrEqual(9);
+      state = play(state, optimalBid(state), ...plan(state), { type: 'nextRound' });
+    }
+  });
+
   test.each(LEVELS)('played with solver plans scores every round at level %i', (level) => {
     let state = start({ level });
     for (let round = 1; round <= 6; round++) {

@@ -1,8 +1,8 @@
 import { SQUARES, encodePosition, isLegalPosition } from './board';
 import { pick } from './rng';
 import type { RngState } from './rng';
-import { targetsCloserThan } from './solver';
-import type { Level, Position } from './types';
+import { bfsFrom, targetsCloserThan } from './solver';
+import type { Difficulty, Level, Position } from './types';
 
 export type DrawOptions = Readonly<{
   /** Current board. */
@@ -11,7 +11,22 @@ export type DrawOptions = Readonly<{
   level: Level;
   /** Lowest optimal cost from `from` that the card may have. Default 3. */
   minDistance?: number;
+  /** Default 'any'. */
+  difficulty?: Difficulty;
 }>;
+
+/**
+ * Fewest and most piece moves to the card in each band, RULES §6. Transforms are not
+ * counted: with them, some boards have no target 9 or more away.
+ */
+export const DIFFICULTY_BANDS: Readonly<
+  Record<Difficulty, Readonly<{ min: number; max: number }>>
+> = {
+  any: { min: 0, max: Infinity },
+  easy: { min: 3, max: 5 },
+  medium: { min: 6, max: 8 },
+  hard: { min: 9, max: Infinity },
+};
 
 const DEFAULT_MIN_DISTANCE = 3;
 
@@ -38,10 +53,16 @@ export function drawCard(
   options?: DrawOptions,
 ): [card: Position, rng: RngState] {
   if (!options) return pick(rng, allLegalPositions());
-  const { from, level, minDistance = DEFAULT_MIN_DISTANCE } = options;
+  const { from, level, minDistance = DEFAULT_MIN_DISTANCE, difficulty = 'any' } = options;
+  const { min, max } = DIFFICULTY_BANDS[difficulty];
+  const distances = bfsFrom(from);
   const tooClose = targetsCloserThan(from, level, minDistance);
   return pick(
     rng,
-    allLegalPositions().filter((target) => !tooClose.has(encodePosition(target))),
+    allLegalPositions().filter((target) => {
+      const key = encodePosition(target);
+      const moves = distances.get(key)!; // every legal position is reachable, RULES §7
+      return !tooClose.has(key) && moves >= min && moves <= max;
+    }),
   );
 }

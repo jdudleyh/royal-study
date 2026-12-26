@@ -127,7 +127,12 @@ chooses which card to solve first. A transform applies to only one of the two ca
 - A card is a legal position (§2). Generate by uniform random choice from the 7,560
   legal positions.
 - **[HOUSE]** Reject a target whose optimal cost from the current board is < 3
-  (too trivial), counting the transforms allowed at the level being played. Optionally let the player choose a difficulty band by optimal distance.
+  (too trivial), counting the transforms allowed at the level being played.
+- **[HOUSE]** The player may choose a difficulty band: easy (3–5), medium (6–8), hard
+  (9 or more) or any (default). Bands go by the fewest **piece moves**, without
+  transforms, at every level: with transforms, some boards have no target 9 away. So at
+  Levels 2–3 a hard card can have a lower optimal count. The minimum of 3 above still
+  applies.
 - Seeded RNG so a game is reproducible and shareable (needed for remote play later).
 
 ## 7. Known facts from analysis (use as test expectations)

@@ -24,6 +24,9 @@ export type Level = 1 | 2 | 3;
 
 export type Mode = 'practice' | 'challenge';
 
+/** How far away target cards are, RULES §6. 'any' has no band. */
+export type Difficulty = 'any' | 'easy' | 'medium' | 'hard';
+
 export type Settings = Readonly<{
   level: Level;
   mode: Mode;
@@ -34,6 +37,7 @@ export type Settings = Readonly<{
   maxCards: number;
   /** Lowest optimal cost a target card may have. */
   minTargetDistance: number;
+  difficulty: Difficulty;
 }>;
 
 export type Action =

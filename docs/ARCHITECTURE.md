@@ -81,7 +81,7 @@ optimal count, stays `null` until the round is over.
 - `solve()` returns the actual move list plus which transform ops to apply, for the
   replay feature and (later) the computer opponent.
 - Optionally precompute a full 7,560 × 7,560 distance table lazily in a Web Worker
-  if a feature needs it (e.g. difficulty-banded card drawing). Not needed for v1.
+  if a feature needs it. Not needed so far: difficulty bands only need one BFS per card.
 
 ## Why this shape pays off later
 
