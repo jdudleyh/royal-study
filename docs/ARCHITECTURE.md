@@ -38,20 +38,24 @@ type TransformOp = 'rotCW' | 'rotCCW' | 'flipH' | 'flipV';
 type Level = 1 | 2 | 3;
 
 type Action =
-  | { type: 'drawTarget' }
   | { type: 'bid'; value: number }
   | { type: 'move'; piece: Piece; to: Square }
   | { type: 'transform'; op: TransformOp }
   | { type: 'undo' }            // practice mode only
   | { type: 'giveUp' }
-  | { type: 'nextRound' };
+  | { type: 'timeout' }         // sent by the UI when the study timer expires
+  | { type: 'nextRound' };      // draws the next target, or ends the game
 
 type Phase = 'studying' | 'executing' | 'roundOver' | 'gameOver';
 ```
 
-`GameState` holds: settings, seed + RNG state, board position, target card,
-current card orientation (an element of D4), phase, bid, moves used this round,
-per-round history, score, and the full action log.
+`GameState` holds: settings, seed + RNG state, phase, board position, score, the
+current round (target as drawn, card as currently oriented, bid, steps taken, result),
+finished rounds, and the full action log. The move counter is `round.steps.length`.
+
+`applyAction` and `replay` return `{ ok: true, state }` or `{ ok: false, reason }`; an
+invalid action never throws and is not logged. `round.result`, which contains the
+optimal count, stays `null` until the round is over.
 
 ## Solver
 

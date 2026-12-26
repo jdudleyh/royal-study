@@ -28,12 +28,12 @@ function randomPairs(seed: number, count: number): [Position, Position][] {
 }
 
 describe('bfsFrom and distance', () => {
-  test('reach all 7,560 positions, none more than 12 moves away', () => {
+  test('reach all 7,560 positions, none more than 13 moves away', () => {
     const all = allLegalPositions();
     for (const index of [0, 1234, 4000, 7559]) {
       const distances = bfsFrom(all[index]!);
       expect(distances.size).toBe(7560);
-      expect(Math.max(...distances.values())).toBeLessThanOrEqual(12);
+      expect(Math.max(...distances.values())).toBeLessThanOrEqual(13);
     }
   });
 
@@ -45,6 +45,13 @@ describe('bfsFrom and distance', () => {
     for (const [from, target] of randomPairs(5, 5)) {
       expect(distance(from, target)).toBe(distance(target, from));
     }
+  });
+
+  test('reach the maximum of 13 for the RULES §7 example', () => {
+    const from: Position = { K: 0, Q: 1, R: 3, B: 6, N: 5 };
+    const to: Position = { K: 6, Q: 8, R: 2, B: 0, N: 3 };
+    expect(distance(from, to)).toBe(13);
+    expect(Math.max(...bfsFrom(from).values())).toBe(13);
   });
 
   test('throw for an unreachable position', () => {
@@ -94,10 +101,10 @@ describe('200 seeded random pairs', () => {
         number,
         number,
       ];
-      expect(level1).toBeLessThanOrEqual(12);
+      expect(level1).toBeLessThanOrEqual(13);
       expect(level2).toBeLessThanOrEqual(level1);
       expect(level3).toBeLessThanOrEqual(level2);
-      expect(level3).toBeLessThanOrEqual(8);
+      expect(level3).toBeLessThanOrEqual(9);
 
       for (const level of LEVELS) {
         const plan = solve(from, target, level);

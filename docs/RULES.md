@@ -129,9 +129,12 @@ chooses which card to solve first. A transform applies to only one of the two ca
 ## 7. Known facts from analysis (use as test expectations)
 
 - 7,560 legal positions, one connected component.
-- Max shortest-path distance between two legal positions (Level 1): **12**.
+- Max shortest-path distance between two legal positions (Level 1): **13**. Very rare:
+  104 of 57,153,600 ordered pairs, e.g. K0 Q1 R3 B6 N5 → K6 Q8 R2 B0 N3. (Found by
+  exhaustive search, confirmed by a second independent one.)
 - Random pairs, Level 1: mean optimal ≈ 7.2 moves.
-- Random pairs, Level 3 (transforms allowed): mean ≈ 5.4, max observed 8;
+- Max optimal cost at Level 2: **10**; at Level 3: **9** (exhaustive).
+- Random pairs, Level 3 (transforms allowed): mean ≈ 5.4, rarely above 8;
   transforms shorten the optimal solution in roughly two-thirds of random pairs.
 
 ## 8. Open questions (rulebook silent — confirm with a real rulebook if possible)

@@ -61,6 +61,6 @@ describe('drawCard', () => {
   });
 
   test('throws when no card is far enough away', () => {
-    expect(() => drawCard(1, { from, level: 1, minDistance: 13 })).toThrow();
+    expect(() => drawCard(1, { from, level: 1, minDistance: 14 })).toThrow();
   });
 });
