@@ -122,8 +122,8 @@ chooses which card to solve first. A transform applies to only one of the two ca
 
 - A card is a legal position (§2). Generate by uniform random choice from the 7,560
   legal positions.
-- **[HOUSE]** Reject a target whose optimal distance from the current board is < 3
-  (too trivial). Optionally let the player choose a difficulty band by optimal distance.
+- **[HOUSE]** Reject a target whose optimal cost from the current board is < 3
+  (too trivial), counting the transforms allowed at the level being played. Optionally let the player choose a difficulty band by optimal distance.
 - Seeded RNG so a game is reproducible and shareable (needed for remote play later).
 
 ## 7. Known facts from analysis (use as test expectations)

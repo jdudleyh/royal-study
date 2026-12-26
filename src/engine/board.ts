@@ -38,7 +38,7 @@ export function isLegalPosition(position: Position): boolean {
 
 /** Five digits: the squares of K, Q, R, B, N in that order. */
 export function encodePosition(position: Position): string {
-  return PIECES.map((piece) => position[piece]).join('');
+  return `${position.K}${position.Q}${position.R}${position.B}${position.N}`;
 }
 
 /** Throws if the key is malformed or describes an illegal position. */
