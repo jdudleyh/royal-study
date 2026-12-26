@@ -137,6 +137,23 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       expect(await boardBox()).toEqual(boardAtStart);
       await press(button('Done'));
       await expect(button('Next card')).toBeVisible();
+
+      // The start screen may scroll down, but never sideways. Show its widest form.
+      await page.evaluate(() => {
+        const key = 'royal-study/stats';
+        const stats = JSON.parse(localStorage.getItem(key)!) as Record<string, unknown>;
+        const big = { games: 128, rounds: 1280, points: 1280, perfectReads: 640, solved: 1100 };
+        const tally = { ...big, extraMoves: 1430, streak: 0, bestStreak: 42 };
+        localStorage.setItem(key, JSON.stringify({ ...stats, 1: tally, 2: tally, all: tally }));
+      });
+      await page.reload();
+      await expect(page.getByText('Your stats')).toBeVisible();
+      const overflow = () => document.documentElement.scrollWidth - innerWidth;
+      expect(await page.evaluate(overflow)).toBeLessThanOrEqual(0);
+      await page.screenshot({
+        path: `e2e/screenshots/${name}-${project.name}-5-start.png`,
+        fullPage: true,
+      });
     });
   });
 }

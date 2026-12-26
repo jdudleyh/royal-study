@@ -262,6 +262,44 @@ describe('saving', () => {
   });
 });
 
+describe('stats', () => {
+  const row = (label: string) =>
+    within(screen.getByRole('row', { name: new RegExp(`^${label}`) }))
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+
+  test('appear after a round, and reopening the round does not count it twice', () => {
+    startGame();
+    expect(screen.queryByText('Your stats')).toBeNull();
+    press('Lock in bid');
+    press('Give up');
+    press('Yes, give up');
+    for (let reload = 0; reload < 2; reload++) {
+      cleanup();
+      render(<App />);
+      expect(row('Cards played')).toEqual(['1']);
+      expect(row('Points scored')).toEqual(['0%']);
+      expect(row('Moves above optimal')).toEqual(['–']);
+      expect(row('Games finished')).toEqual(['0']);
+      press(/Resume game/);
+    }
+  });
+
+  test('count a finished game once', () => {
+    startGame(2, [/^5$/]);
+    for (let card = 1; card <= 5; card++) {
+      press('Lock in bid');
+      press('Give up');
+      press('Yes, give up');
+      press(card < 5 ? 'Next card' : 'See final score');
+    }
+    press('New game');
+    expect(screen.getByRole('columnheader', { name: 'Level 2' })).toBeTruthy();
+    expect(row('Games finished')).toEqual(['1']);
+    expect(row('Cards played')).toEqual(['5']);
+  });
+});
+
 describe('study timer', () => {
   test('ends the round when it runs out', () => {
     vi.useFakeTimers();

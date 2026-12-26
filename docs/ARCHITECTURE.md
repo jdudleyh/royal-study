@@ -29,6 +29,8 @@ src/
     Menu.tsx           level, mode, seed, leave
     Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
     persistence.ts     save/restore (settings, seed, actionLog, timer deadline) and prefs
+    stats.ts           tallies per level in localStorage (useStatsRecorder.ts counts each
+                       round and game once; StatsTable.tsx shows them on the start screen)
     bugReports.ts      logs rounds solved in fewer moves than "optimal" (a solver bug) to
                        localStorage, and to bug-reports.jsonl via the dev server
     platform.ts        wake lock, vibrate, reduced motion, all feature-detected

@@ -19,6 +19,7 @@ import { ReplayControls } from './ReplayControls';
 import { RoundResult } from './RoundResult';
 import { TargetCard } from './TargetCard';
 import { studyDeadline } from './studyDeadline';
+import { useStatsRecorder } from './useStatsRecorder';
 import { useStudyTimer } from './useStudyTimer';
 
 const STARTING_BID = 6;
@@ -57,6 +58,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
   }
 
   useEffect(() => saveGame({ state, deadline }), [state, deadline]);
+  useStatsRecorder(state);
 
   useEffect(() => {
     if (phase === 'roundOver' && beatsOptimal(state)) reportBug(state);

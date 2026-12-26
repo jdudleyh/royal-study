@@ -639,6 +639,46 @@ legend,
   font-variant-numeric: tabular-nums;
 }
 
+.stats {
+  display: grid;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.stats table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats th,
+.stats td {
+  padding: 6px 0 6px 8px;
+  text-align: right;
+}
+
+.stats thead th {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.stats tbody th {
+  padding-left: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.stats tbody td {
+  font-weight: 700;
+}
+
+.stats p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .bug-reports summary {
   min-height: var(--tap);
   align-content: center;

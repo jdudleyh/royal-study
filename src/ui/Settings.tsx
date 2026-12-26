@@ -5,6 +5,8 @@ import type { Level, Mode, Settings as GameSettings } from '../engine/types';
 import { loadBugReports } from './bugReports';
 import type { Prefs, SavedGame } from './persistence';
 import { canVibrate } from './platform';
+import { loadStats } from './stats';
+import { StatsTable } from './StatsTable';
 
 type Choice<T> = Readonly<{ value: T; label: string }>;
 
@@ -71,6 +73,7 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
   const [haptics, setHaptics] = useState(prefs.haptics);
   const [seed, setSeed] = useState(randomSeed);
   const [bugReports] = useState(loadBugReports);
+  const [stats] = useState(loadStats);
 
   const update = (change: Partial<GameSettings>) => setSettings({ ...settings, ...change });
 
@@ -149,6 +152,7 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
           {saved ? 'Start new game' : 'Start game'}
         </button>
       </form>
+      <StatsTable stats={stats} />
       {bugReports.length > 0 && (
         <details className="bug-reports">
           <summary>Solver bugs logged: {bugReports.length}</summary>
