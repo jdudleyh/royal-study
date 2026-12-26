@@ -92,6 +92,10 @@ target. Only the very first card of a game is used to *set up* the board.
    until the target is matched (or give up), but the round scores no point.
 4. Result:
    - **Point** if moves used ≤ bid (and undo was not used, §3).
+   - **[HOUSE]** The bid must also be at most **1 above the optimal count**; a higher
+     bid scores no point even if it is kept. Otherwise a huge bid would always score,
+     since solo has no opponent to undercut it. Like the optimal count, this is only
+     revealed after the round. (Solo only; two-player has the challenge instead.)
    - After the round, reveal the **optimal** (solver) count for the current level and
      rate the bid: `bid == optimal` → "Perfect read". A bid below optimal is
      impossible, but **[HOUSE]** the app never reveals that before execution — the

@@ -67,6 +67,18 @@ describe('a round', () => {
     expect(stat('Bid')).toBe('–');
   });
 
+  test('a bid too far above optimal scores nothing and says why', () => {
+    const game = startGame();
+    const { cost, moves } = solve(game.board, game.round.target, 1);
+    bidExactly(cost + 2);
+    for (const { from, to } of moves) {
+      fireEvent.click(square(from));
+      fireEvent.click(square(to));
+    }
+    expect(screen.getByText('Solved, but your bid was too high')).toBeTruthy();
+    expect(stat('Score')).toBe('0/6');
+  });
+
   test('pieces cannot be picked up before the bid', () => {
     const game = startGame();
     fireEvent.click(square(game.board.K));

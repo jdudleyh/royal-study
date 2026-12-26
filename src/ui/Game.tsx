@@ -4,6 +4,7 @@ import { applyAction, isGameDecided } from '../engine/game';
 import { legalMoves } from '../engine/moves';
 import type { Action, GameState, Piece, Square, TransformOp } from '../engine/types';
 import { BidPanel } from './BidPanel';
+import { beatsOptimal, reportBug } from './bugReports';
 import { Board } from './Board';
 import { GameLayout } from './GameLayout';
 import { GameOver } from './GameOver';
@@ -40,6 +41,10 @@ export function Game({ initial, haptics, onLeave }: Props) {
   const executing = phase === 'executing';
 
   useEffect(() => saveGame({ state, deadline }), [state, deadline]);
+
+  useEffect(() => {
+    if (phase === 'roundOver' && beatsOptimal(state)) reportBug(state);
+  }, [phase, state]);
 
   const onExpire = useCallback(() => dispatch({ type: 'timeout' }), []);
   const secondsLeft = useStudyTimer(studying ? deadline : null, onExpire);
@@ -163,6 +168,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
         round={round}
         result={round.result}
         isLast={isGameDecided(state)}
+        isSolverBug={beatsOptimal(state)}
         onNext={nextRound}
       />
     );

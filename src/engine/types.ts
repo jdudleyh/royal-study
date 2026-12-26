@@ -57,6 +57,8 @@ export type RoundResult = Readonly<{
   movesUsed: number;
   optimal: number;
   point: boolean;
+  /** The bid was too far above the optimal count to score. */
+  bidTooHigh: boolean;
   /** The bid equaled the optimal count. */
   perfectRead: boolean;
 }>;

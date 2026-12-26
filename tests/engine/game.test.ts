@@ -130,18 +130,31 @@ describe('a full game', () => {
 });
 
 describe('bids', () => {
-  test('a bid above optimal still scores but is not a perfect read', () => {
-    const state = start();
-    const optimal = optimalCost(state.board, state.round.target, 1);
-    const done = play(state, { type: 'bid', value: optimal + 2 }, ...wastedMoves(state), ...plan(state));
-    expect(done.score).toBe(1);
-    expect(done.round.result).toEqual({
+  test.each(LEVELS)('may be 1 above optimal and still score, but not 2, at level %i', (level) => {
+    const state = start({ level });
+    const optimal = optimalCost(state.board, state.round.target, level);
+    const outcome = (bid: number) => play(state, { type: 'bid', value: bid }, ...plan(state));
+
+    const close = outcome(optimal + 1);
+    expect(close.score).toBe(1);
+    expect(close.round.result).toEqual({
       outcome: 'matched',
-      movesUsed: optimal + 2,
+      movesUsed: optimal,
       optimal,
       point: true,
+      bidTooHigh: false,
       perfectRead: false,
     });
+
+    const tooHigh = outcome(optimal + 2);
+    expect(tooHigh.score).toBe(0);
+    expect(tooHigh.round.result).toMatchObject({ outcome: 'matched', point: false, bidTooHigh: true });
+  });
+
+  test('a bid that is too high gives no hint before the round ends', () => {
+    const state = start();
+    const result = applyAction(state, { type: 'bid', value: 99 });
+    expect(result.ok && result.state.round.result).toBeNull();
   });
 
   test('an impossible bid is accepted, and passing it costs the point but not the round', () => {
@@ -251,12 +264,12 @@ describe('undo', () => {
     const state = start();
     const done = play(
       state,
-      { type: 'bid', value: 12 },
+      optimalBid(state),
       wastedMoves(state)[0]!,
       { type: 'undo' },
       ...plan(state),
     );
-    expect(done.round.result).toMatchObject({ outcome: 'matched', point: false });
+    expect(done.round.result).toMatchObject({ outcome: 'matched', point: false, perfectRead: true });
     expect(done.score).toBe(0);
     expect(play(done, { type: 'nextRound' }).round.usedUndo).toBe(false);
   });

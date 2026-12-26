@@ -25,6 +25,9 @@ export const DEFAULT_SETTINGS: Settings = {
   minTargetDistance: 3,
 };
 
+/** How far above the optimal count a bid may be and still score, RULES §5. */
+export const MAX_BID_ABOVE_OPTIMAL = 1;
+
 /** Allowed range for `minTargetDistance`. RULES §6 rejects anything closer than 3. */
 export const LOWEST_MIN_TARGET_DISTANCE = 3;
 /** At every level, every board has a target at least this far away. */
@@ -123,10 +126,12 @@ function endRound(state: GameState, outcome: RoundResult['outcome']): GameState 
   const { startBoard, target, bid, steps, usedUndo } = state.round;
   const optimal = optimalCost(startBoard, target, state.settings.level);
   const movesUsed = steps.length;
-  const point = outcome === 'matched' && bid !== null && movesUsed <= bid && !usedUndo;
+  const bidTooHigh = bid !== null && bid > optimal + MAX_BID_ABOVE_OPTIMAL;
+  const keptBid = outcome === 'matched' && bid !== null && movesUsed <= bid;
+  const point = keptBid && !bidTooHigh && !usedUndo;
   const round: Round = {
     ...state.round,
-    result: { outcome, movesUsed, optimal, point, perfectRead: bid === optimal },
+    result: { outcome, movesUsed, optimal, point, bidTooHigh, perfectRead: bid === optimal },
   };
   return {
     ...state,

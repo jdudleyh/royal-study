@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { MAX_BID_ABOVE_OPTIMAL } from '../engine/game';
 import type { Level, Mode, Settings as GameSettings } from '../engine/types';
+import { loadBugReports } from './bugReports';
 import type { Prefs, SavedGame } from './persistence';
 import { canVibrate } from './platform';
 
@@ -68,6 +70,7 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
   const [settings, setSettings] = useState(prefs.settings);
   const [haptics, setHaptics] = useState(prefs.haptics);
   const [seed, setSeed] = useState(randomSeed);
+  const [bugReports] = useState(loadBugReports);
 
   const update = (change: Partial<GameSettings>) => setSettings({ ...settings, ...change });
 
@@ -79,7 +82,10 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
   return (
     <main className="page">
       <h1>Royal Study</h1>
-      <p>Study the card, bid how many moves you need, then match it.</p>
+      <p>
+        Study the card, bid how many moves you need, then match it. To score, keep to your bid,
+        and bid no more than {MAX_BID_ABOVE_OPTIMAL} above the fewest moves possible.
+      </p>
       {saved && (
         <button type="button" className="resume" onClick={() => onResume(saved)}>
           <strong>Resume game</strong>
@@ -143,6 +149,18 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
           {saved ? 'Start new game' : 'Start game'}
         </button>
       </form>
+      {bugReports.length > 0 && (
+        <details className="bug-reports">
+          <summary>Solver bugs logged: {bugReports.length}</summary>
+          <ul>
+            {bugReports.map(({ id, seed, card, settings: { level }, movesUsed, optimal }) => (
+              <li key={id}>
+                Seed {seed}, level {level}, card {card}: solved in {movesUsed}, “optimal” {optimal}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </main>
   );
 }

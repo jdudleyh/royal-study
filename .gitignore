@@ -5,3 +5,4 @@ dist/
 .claude/launch.json
 e2e/screenshots/
 e2e/results/
+bug-reports.jsonl

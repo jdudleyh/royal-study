@@ -602,6 +602,12 @@ legend,
   font-variant-numeric: tabular-nums;
 }
 
+.bug-reports summary {
+  min-height: var(--tap);
+  align-content: center;
+  cursor: pointer;
+}
+
 .final-score {
   font-size: 40px;
   font-weight: 700;
