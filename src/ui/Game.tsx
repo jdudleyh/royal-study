@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { PIECES } from '../engine/board';
 import { applyAction, isGameDecided } from '../engine/game';
 import { legalMoves } from '../engine/moves';
+import { solutionFrames } from '../engine/solutionFrames';
 import type { Action, GameState, Piece, Square, TransformOp } from '../engine/types';
 import { BidPanel } from './BidPanel';
 import { beatsOptimal, reportBug } from './bugReports';
@@ -14,6 +15,7 @@ import { saveGame } from './persistence';
 import type { SavedGame } from './persistence';
 import { vibrate } from './platform';
 import { PlayActions } from './PlayActions';
+import { ReplayControls } from './ReplayControls';
 import { RoundResult } from './RoundResult';
 import { TargetCard } from './TargetCard';
 import { studyDeadline } from './studyDeadline';
@@ -35,10 +37,24 @@ export function Game({ initial, haptics, onLeave }: Props) {
   const [selected, setSelected] = useState<Piece | null>(null);
   const [bid, setBid] = useState(STARTING_BID);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Step of the solution being shown, or null when it isn't open. */
+  const [replayStep, setReplayStep] = useState<number | null>(null);
 
   const { phase, board, round, settings } = state;
   const studying = phase === 'studying';
   const executing = phase === 'executing';
+
+  // The solution must never be available before the round is over.
+  const canReplay = phase === 'roundOver' && replayStep !== null;
+  const frames = useMemo(
+    () => (canReplay ? solutionFrames(round.startBoard, round.target, settings.level) : null),
+    [canReplay, round.startBoard, round.target, settings.level],
+  );
+  const frame = frames?.[replayStep ?? 0];
+
+  function goToStep(step: number) {
+    if (frames) setReplayStep(Math.min(Math.max(step, 0), frames.length - 1));
+  }
 
   useEffect(() => saveGame({ state, deadline }), [state, deadline]);
 
@@ -107,6 +123,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
     setDeadline(studyDeadline(settings));
     setBid(STARTING_BID);
     setSelected(null);
+    setReplayStep(null);
   }
 
   useEffect(() => {
@@ -114,6 +131,12 @@ export function Game({ initial, haptics, onLeave }: Props) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       if (menuOpen) {
         if (event.key === 'Escape') setMenuOpen(false);
+        return;
+      }
+      if (replayStep !== null) {
+        if (event.key === 'ArrowRight') goToStep(replayStep + 1);
+        else if (event.key === 'ArrowLeft') goToStep(replayStep - 1);
+        else if (event.key === 'Escape') setReplayStep(null);
         return;
       }
       switch (event.key.toLowerCase()) {
@@ -162,6 +185,15 @@ export function Game({ initial, haptics, onLeave }: Props) {
         onGiveUp={giveUp}
       />
     );
+  } else if (frames && replayStep !== null) {
+    actions = (
+      <ReplayControls
+        frames={frames}
+        index={replayStep}
+        onGo={goToStep}
+        onClose={() => setReplayStep(null)}
+      />
+    );
   } else if (round.result) {
     actions = (
       <RoundResult
@@ -169,6 +201,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
         result={round.result}
         isLast={isGameDecided(state)}
         isSolverBug={beatsOptimal(state)}
+        onShowSolution={() => setReplayStep(0)}
         onNext={nextRound}
       />
     );
@@ -180,8 +213,8 @@ export function Game({ initial, haptics, onLeave }: Props) {
         hud={<HUD state={state} secondsLeft={secondsLeft} onMenu={() => setMenuOpen(true)} />}
         card={
           <TargetCard
-            key={round.result ? state.history.length - 1 : state.history.length}
-            card={round.card}
+            key={`${round.result ? state.history.length - 1 : state.history.length}${frame ? ' replay' : ''}`}
+            card={frame?.card ?? round.card}
             level={settings.level}
             active={executing}
             onTransform={transform}
@@ -189,9 +222,9 @@ export function Game({ initial, haptics, onLeave }: Props) {
         }
         board={
           <Board
-            position={board}
+            position={frame?.board ?? board}
             active={executing}
-            selected={selected}
+            selected={frame?.step?.type === 'move' ? frame.step.move.piece : selected}
             destinations={destinations}
             onTap={tapSquare}
             onSelect={setSelected}

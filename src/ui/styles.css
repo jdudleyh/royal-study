@@ -337,6 +337,34 @@ button.danger {
   flex: 1;
 }
 
+.replay {
+  align-items: center;
+  gap: 8px;
+}
+
+.actions.replay > button {
+  flex: none;
+}
+
+.replay p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.replay small {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.replay strong {
+  font-size: 15px;
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -385,6 +413,15 @@ button.danger {
   margin-top: 4px;
   color: var(--accent);
   font-weight: 700;
+}
+
+.result-buttons {
+  display: flex;
+  gap: var(--gap);
+}
+
+.result-buttons button {
+  flex: 1;
 }
 
 .result dl {

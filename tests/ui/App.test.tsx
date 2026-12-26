@@ -7,7 +7,7 @@ import { legalMoves } from '../../src/engine/moves';
 import { solve } from '../../src/engine/solver';
 import type { GameState, Square } from '../../src/engine/types';
 import { App } from '../../src/ui/App';
-import { squareName } from '../../src/ui/notation';
+import { PIECE_NAMES, squareName } from '../../src/ui/notation';
 
 const SEED = 42;
 const LEVEL_NAMES = { 1: /^1:/, 2: /^2:/, 3: /^3:/ } as const;
@@ -94,6 +94,60 @@ describe('a round', () => {
     press('Give up');
     press('Yes, give up');
     expect(screen.getByText('Card given up')).toBeTruthy();
+  });
+});
+
+describe('show solution', () => {
+  const steps = () => screen.getByRole('status').textContent;
+
+  test('steps through an optimal solution, only after the round', () => {
+    const game = startGame(3);
+    expect(screen.queryByRole('button', { name: 'Show solution' })).toBeNull();
+    press('Lock in bid');
+    makeFirstMove(game);
+    expect(screen.queryByRole('button', { name: 'Show solution' })).toBeNull();
+    press('Give up');
+    press('Yes, give up');
+    const boardAtEnd = boardLabels();
+    const optimal = Number(stat('Optimal'));
+
+    press('Show solution');
+    expect(steps()).toBe(`Step 0 of ${optimal}Start`);
+    expect(square(game.board.K).getAttribute('aria-label')).toMatch(/king$/);
+    for (let step = 1; step <= optimal; step++) press('Next step');
+    expect(steps()).toMatch(new RegExp(`^Step ${optimal} of ${optimal}`));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next step' }).disabled).toBe(true);
+    const card = screen.getByRole('img', { name: /^Target card/ }).getAttribute('aria-label')!;
+    for (const piece of PIECES) {
+      const [, at] = new RegExp(`${PIECE_NAMES[piece]} (\\w\\d)`).exec(card)!;
+      expect(screen.getByRole('button', { name: `${at}, ${PIECE_NAMES[piece]}` })).toBeTruthy();
+    }
+
+    // Watching changes nothing: the pieces are back, and the next card follows on.
+    press('Done');
+    expect(boardLabels()).toEqual(boardAtEnd);
+    press('Next card');
+    expect(boardLabels()).toEqual(boardAtEnd);
+  });
+
+  test('arrow keys step and Escape closes, without starting the next card', () => {
+    startGame();
+    press('Lock in bid');
+    press('Give up');
+    press('Yes, give up');
+    press('Show solution');
+    const key = (name: string) => fireEvent.keyDown(document.body, { key: name });
+    key('ArrowLeft');
+    expect(steps()).toMatch(/^Step 0/);
+    key('ArrowRight');
+    key('ArrowRight');
+    expect(steps()).toMatch(/^Step 2/);
+    key('ArrowLeft');
+    expect(steps()).toMatch(/^Step 1/);
+    key('Enter');
+    expect(steps()).toMatch(/^Step 1/);
+    key('Escape');
+    expect(screen.getByRole('button', { name: 'Next card' })).toBeTruthy();
   });
 });
 

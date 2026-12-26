@@ -22,7 +22,8 @@ export function Menu({ state: { settings, seed }, onClose, onLeave }: Props) {
           </div>
         </dl>
         <p className="shortcuts">
-          Keys: R and Shift+R rotate, H and V flip, U undo, Enter confirm, Esc deselect.
+          Keys: R and Shift+R rotate, H and V flip, U undo, Enter confirm, Esc deselect, arrows step
+          through a solution.
         </p>
         <button type="button" className="primary" autoFocus onClick={onClose}>
           Back to the board

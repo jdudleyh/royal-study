@@ -129,6 +129,14 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await expect(page.getByText('Solved: 1 point')).toBeVisible();
       await screenshot('3-result');
       expect(await boardBox()).toEqual(boardAtStart); // nothing may jump mid-round
+
+      await press(button('Show solution'));
+      for (let step = 0; step < plan.cost; step++) await press(button('Next step'));
+      await expect(page.getByText(`Step ${plan.cost} of ${plan.cost}`)).toBeVisible();
+      await screenshot('4-solution');
+      expect(await boardBox()).toEqual(boardAtStart);
+      await press(button('Done'));
+      await expect(button('Next card')).toBeVisible();
     });
   });
 }

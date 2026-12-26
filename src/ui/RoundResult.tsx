@@ -8,6 +8,7 @@ type Props = Readonly<{
   isLast: boolean;
   /** Solved in fewer moves than "optimal", which should be impossible. */
   isSolverBug: boolean;
+  onShowSolution: () => void;
   onNext: () => void;
 }>;
 
@@ -26,7 +27,7 @@ function explain({ bid, usedUndo }: Round, { outcome, movesUsed, point, bidTooHi
   return ['Solved', 'No point this time.'];
 }
 
-export function RoundResult({ round, result, isLast, isSolverBug, onNext }: Props) {
+export function RoundResult({ round, result, isLast, isSolverBug, onShowSolution, onNext }: Props) {
   const [title, detail] = explain(round, result);
   return (
     <section className={result.point ? 'result won' : 'result'} aria-label="Round result">
@@ -52,9 +53,14 @@ export function RoundResult({ round, result, isLast, isSolverBug, onNext }: Prop
           <dd>{result.optimal}</dd>
         </div>
       </dl>
-      <button type="button" className="primary" autoFocus onClick={onNext}>
-        {isLast ? 'See final score' : 'Next card'}
-      </button>
+      <div className="result-buttons">
+        <button type="button" onClick={onShowSolution}>
+          Show solution
+        </button>
+        <button type="button" className="primary" autoFocus onClick={onNext}>
+          {isLast ? 'See final score' : 'Next card'}
+        </button>
+      </div>
     </section>
   );
 }

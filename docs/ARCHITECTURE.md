@@ -10,6 +10,7 @@ src/
     rng.ts             seeded PRNG (mulberry32), shuffle, pick
     cards.ts           allLegalPositions(), drawCard(rng, from, opts)
     solver.ts          BFS distance table, optimalCost(from, target, level), solve()
+    solutionFrames.ts  the optimal solution step by step, for the replay
     game.ts            createGame(settings, seed); applyAction(state, action)
     serialize.ts       encode/decode position + action log (for URLs/network later)
   ui/
@@ -22,7 +23,8 @@ src/
     HUD.tsx            card / score / bid / moves used (or time left)
     BidPanel.tsx       bid stepper (Stepper.tsx) + lock in
     PlayActions.tsx    undo, give up with confirmation
-    RoundResult.tsx    result, optimal count; phase 5 adds "show solution"
+    RoundResult.tsx    result, optimal count, "Show solution"
+    ReplayControls.tsx step back/forward through the solution
     GameOver.tsx       final score, moves vs optimal on solved cards
     Menu.tsx           level, mode, seed, leave
     Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
