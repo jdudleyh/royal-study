@@ -1,8 +1,242 @@
-import { render, screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { PIECES, SQUARES } from '../../src/engine/board';
+import { DEFAULT_SETTINGS, createGame } from '../../src/engine/game';
+import { legalMoves } from '../../src/engine/moves';
+import { solve } from '../../src/engine/solver';
+import type { GameState, Square } from '../../src/engine/types';
 import { App } from '../../src/ui/App';
+import { squareName } from '../../src/ui/notation';
 
-test('renders the title', () => {
+const SEED = 42;
+const LEVEL_NAMES = { 1: /^1:/, 2: /^2:/, 3: /^3:/ } as const;
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+const press = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
+const square = (at: Square) =>
+  screen.getByRole('button', { name: new RegExp(`^${squareName(at)},`) });
+const boardLabels = () => SQUARES.map((at) => square(at).getAttribute('aria-label'));
+const stat = (name: string) => screen.getByText(name, { selector: 'dt' }).nextSibling?.textContent;
+
+/** Starts a game through the settings screen and returns the same game from the engine. */
+function startGame(level: 1 | 2 | 3 = 1, choose: RegExp[] = []): GameState {
   render(<App />);
-  expect(screen.getByRole('heading', { name: 'Royal Study' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('radio', { name: LEVEL_NAMES[level] }));
+  for (const name of choose) fireEvent.click(screen.getByRole('radio', { name }));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: String(SEED) } });
+  press('Start game');
+  return createGame({ ...DEFAULT_SETTINGS, level }, SEED);
+}
+
+function bidExactly(bid: number): void {
+  while (Number(screen.getByRole('status').textContent) < bid) press('One more');
+  while (Number(screen.getByRole('status').textContent) > bid) press('One less');
+  press('Lock in bid');
+}
+
+function makeFirstMove(game: GameState): void {
+  const move = legalMoves(game.board)[0]!;
+  fireEvent.click(square(move.from));
+  fireEvent.click(square(move.to));
+}
+
+describe('a round', () => {
+  test('goes from bid to moves to a scored result, then to the next card', () => {
+    const game = startGame();
+    const { cost, moves } = solve(game.board, game.round.target, 1);
+    expect(screen.queryByText('Optimal')).toBeNull();
+    bidExactly(cost);
+    for (const { from, to } of moves) {
+      fireEvent.click(square(from));
+      fireEvent.click(square(to));
+    }
+    const result = within(screen.getByRole('region', { name: 'Round result' }));
+    expect(result.getByText('Solved: 1 point')).toBeTruthy();
+    expect(result.getByText(/Perfect read/)).toBeTruthy();
+    expect(stat('Score')).toBe('1/6');
+
+    press('Next card');
+    expect(stat('Card')).toBe('2/10');
+    expect(stat('Bid')).toBe('–');
+  });
+
+  test('pieces cannot be picked up before the bid', () => {
+    const game = startGame();
+    fireEvent.click(square(game.board.K));
+    expect(square(game.board.K).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  test('giving up needs a confirmation', () => {
+    startGame();
+    press('Lock in bid');
+    press('Give up');
+    press('Keep playing');
+    expect(screen.queryByRole('region', { name: 'Round result' })).toBeNull();
+    press('Give up');
+    press('Yes, give up');
+    expect(screen.getByText('Card given up')).toBeTruthy();
+  });
+});
+
+describe('tapping', () => {
+  test('a square that is not highlighted moves nothing and deselects', () => {
+    const game = startGame();
+    press('Lock in bid');
+    const reachable = new Set(legalMoves(game.board).filter((m) => m.piece === 'K').map((m) => m.to));
+    const occupied = new Set(PIECES.map((piece) => game.board[piece]));
+    const blocked = SQUARES.find((at) => !reachable.has(at) && !occupied.has(at))!;
+    const before = boardLabels();
+
+    fireEvent.click(square(game.board.K));
+    expect(square(game.board.K).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(square(blocked));
+    expect(boardLabels()).toEqual(before);
+    expect(stat('Moves')).toBe('0');
+  });
+
+  test('undo takes a move back in practice, and is missing in challenge', () => {
+    const game = startGame();
+    press('Lock in bid');
+    const before = boardLabels();
+    makeFirstMove(game);
+    expect(stat('Moves')).toBe('1');
+    press('Undo');
+    expect(boardLabels()).toEqual(before);
+    expect(stat('Moves')).toBe('0');
+
+    cleanup();
+    localStorage.clear();
+    startGame(1, [/Challenge/]);
+    press('Lock in bid');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+});
+
+describe('card buttons', () => {
+  test.each([
+    [1, 0, 0],
+    [2, 2, 0],
+    [3, 2, 2],
+  ] as const)('level %i shows %i rotate and %i flip buttons', (level, rotates, flips) => {
+    startGame(level);
+    expect(screen.queryAllByRole('button', { name: /^Rotate card/ })).toHaveLength(rotates);
+    expect(screen.queryAllByRole('button', { name: /^Flip card/ })).toHaveLength(flips);
+  });
+
+  test('turn the card and cost a move', () => {
+    startGame(3);
+    press('Lock in bid');
+    const label = () => screen.getByRole('img', { name: /^Target card/ }).getAttribute('aria-label');
+    const before = label();
+    press(/^Flip card left/);
+    expect(label()).not.toBe(before);
+    expect(stat('Moves')).toBe('1');
+  });
+});
+
+describe('keyboard', () => {
+  test('Enter confirms the bid even with a stepper button focused; R rotates', () => {
+    startGame(2);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'One more' }), { key: 'Enter' });
+    expect(stat('Bid')).toBe('6');
+    fireEvent.keyDown(document.body, { key: 'r' });
+    expect(stat('Moves')).toBe('1');
+    fireEvent.keyDown(document.body, { key: 'r', ctrlKey: true });
+    expect(stat('Moves')).toBe('1');
+  });
+});
+
+describe('saving', () => {
+  test('a reload offers the game back exactly as it was', () => {
+    const game = startGame();
+    press('Lock in bid');
+    makeFirstMove(game);
+    const before = boardLabels();
+
+    cleanup();
+    render(<App />);
+    press(/Resume game/);
+    expect(boardLabels()).toEqual(before);
+    expect(stat('Moves')).toBe('1');
+    expect(stat('Bid')).toBe('6');
+  });
+
+  test('corrupt data is ignored', () => {
+    for (const data of ['{', 'null', '{"settings":{"level":9},"seed":1,"actionLog":[]}']) {
+      localStorage.setItem('royal-study/game', data);
+      localStorage.setItem('royal-study/prefs', data);
+      render(<App />);
+      expect(screen.queryByRole('button', { name: /Resume game/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Start game' })).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  test('the game works when storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const game = startGame();
+    press('Lock in bid');
+    makeFirstMove(game);
+    expect(stat('Moves')).toBe('1');
+    press('Menu');
+    press(/^Leave/);
+    expect(screen.getByRole('button', { name: /Resume game/ })).toBeTruthy();
+  });
+});
+
+describe('study timer', () => {
+  test('ends the round when it runs out', () => {
+    vi.useFakeTimers();
+    startGame(1, [/^60 s/]);
+    expect(stat('Time')).toBe('1:00');
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(stat('Time')).toBe('0:30');
+    act(() => vi.advanceTimersByTime(30_500));
+    expect(screen.getByText('Time ran out')).toBeTruthy();
+  });
+
+  test('keeps running while the page is closed', () => {
+    vi.useFakeTimers();
+    startGame(1, [/^60 s/]);
+    cleanup();
+    vi.setSystemTime(Date.now() + 61_000);
+    render(<App />);
+    press(/Resume game/);
+    expect(screen.getByText('Time ran out')).toBeTruthy();
+  });
+
+  test('stops at the bid', () => {
+    vi.useFakeTimers();
+    startGame(1, [/^60 s/]);
+    press('Lock in bid');
+    act(() => vi.advanceTimersByTime(90_000));
+    expect(screen.queryByText('Time ran out')).toBeNull();
+  });
+});
+
+describe('game over', () => {
+  test('shows the totals after the last card and is not offered again', () => {
+    startGame(1, [/^5$/]);
+    for (let card = 1; card <= 5; card++) {
+      press('Lock in bid');
+      press('Give up');
+      press('Yes, give up');
+      press(card < 5 ? 'Next card' : 'See final score');
+    }
+    expect(screen.getByRole('heading', { name: 'Game over' })).toBeTruthy();
+    press('New game');
+    expect(screen.queryByRole('button', { name: /Resume game/ })).toBeNull();
+  });
 });

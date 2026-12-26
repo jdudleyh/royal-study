@@ -1,0 +1,134 @@
+import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { DEFAULT_SETTINGS, createGame } from '../src/engine/game';
+import { solve } from '../src/engine/solver';
+import type { TransformOp } from '../src/engine/types';
+import { squareName } from '../src/ui/notation';
+
+/** docs/LAYOUT.md, "Target viewports". */
+const VIEWPORTS = [
+  { name: 'phone-small', width: 360, height: 640, touch: true },
+  { name: 'phone', width: 390, height: 844, touch: true },
+  { name: 'phone-large', width: 430, height: 932, touch: true },
+  { name: 'phone-landscape', width: 844, height: 390, touch: true },
+  { name: 'tablet', width: 820, height: 1180, touch: true },
+  { name: 'laptop-small', width: 1280, height: 720, touch: false },
+  { name: 'laptop', width: 1440, height: 900, touch: false },
+];
+
+const MIN_TAP_TARGET = 44;
+const MIN_TAP_GAP = 8;
+
+const TRANSFORM_BUTTONS: Readonly<Record<TransformOp, RegExp>> = {
+  rotCW: /^Rotate card clockwise/,
+  rotCCW: /^Rotate card counterclockwise/,
+  flipH: /^Flip card left/,
+  flipV: /^Flip card top/,
+};
+
+/** The first seed whose optimal plan both turns the card and moves pieces. */
+function findPuzzle() {
+  for (let seed = 1; seed <= 100; seed++) {
+    const game = createGame({ ...DEFAULT_SETTINGS, level: 3 }, seed);
+    const plan = solve(game.board, game.round.target, 3);
+    if (plan.transformOps.length > 0 && plan.moves.length > 0) return { seed, plan };
+  }
+  throw new Error('No suitable puzzle found');
+}
+
+const { seed: SEED, plan } = findPuzzle();
+
+/** Everything that breaks LAYOUT.md on the current screen; empty when all is well. */
+function layoutProblems(page: Page): Promise<string[]> {
+  return page.evaluate(
+    ({ minTarget, minGap }) => {
+      const problems: string[] = [];
+      if (document.documentElement.scrollHeight > innerHeight) problems.push('page scrolls down');
+      if (document.documentElement.scrollWidth > innerWidth) problems.push('page scrolls sideways');
+
+      // Subpixel layout can be off by a fraction of a pixel.
+      const slack = 0.5;
+      const describe = (element: Element) =>
+        element.getAttribute('aria-label') ?? element.textContent ?? element.className;
+      for (const element of document.querySelectorAll('.game button, .board, .hud')) {
+        const box = element.getBoundingClientRect();
+        if (
+          box.left < -slack ||
+          box.top < -slack ||
+          box.right > innerWidth + slack ||
+          box.bottom > innerHeight + slack
+        ) {
+          problems.push(`outside the viewport: ${describe(element)}`);
+        }
+      }
+
+      // The result panel covers controls that can't be used at that point.
+      const result = document.querySelector('.result');
+      const buttons = [...document.querySelectorAll('.game button')].filter(
+        (button) => !result || result.contains(button) || button.closest('.hud'),
+      );
+      for (const button of buttons) {
+        const box = button.getBoundingClientRect();
+        if (box.width < minTarget - slack || box.height < minTarget - slack) {
+          problems.push(`too small to tap: ${describe(button)}`);
+        }
+      }
+      const controls = buttons.filter((button) => !button.closest('.board'));
+      controls.forEach((first, index) => {
+        const a = first.getBoundingClientRect();
+        for (const second of [...controls.slice(index + 1), document.querySelector('.board')!]) {
+          if (result) continue;
+          const b = second.getBoundingClientRect();
+          const gapX = Math.max(a.left - b.right, b.left - a.right);
+          const gapY = Math.max(a.top - b.bottom, b.top - a.bottom);
+          if (Math.max(gapX, gapY) < minGap - slack) {
+            problems.push(`too close: ${describe(first)} and ${describe(second)}`);
+          }
+        }
+      });
+      return problems;
+    },
+    { minTarget: MIN_TAP_TARGET, minGap: MIN_TAP_GAP },
+  );
+}
+
+for (const { name, width, height, touch } of VIEWPORTS) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+
+    test('plays a round to the end', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      const button = (label: string | RegExp) => page.getByRole('button', { name: label });
+      const screenshot = async (stage: string) => {
+        await page.waitForFunction(() => document.getAnimations().length === 0);
+        expect(await layoutProblems(page)).toEqual([]);
+        await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-${stage}.png` });
+      };
+
+      const boardBox = () => page.getByRole('group', { name: 'Board' }).boundingBox();
+
+      await page.goto('/');
+      await page.getByRole('radio', { name: /^3:/ }).check();
+      await page.getByRole('textbox').fill(String(SEED));
+      await press(button('Start game'));
+
+      const bid = page.getByRole('status');
+      while (Number(await bid.textContent()) < plan.cost) await press(button('One more'));
+      while (Number(await bid.textContent()) > plan.cost) await press(button('One less'));
+      await screenshot('1-bid');
+      const boardAtStart = await boardBox();
+      await press(button('Lock in bid'));
+
+      for (const op of plan.transformOps) await press(button(TRANSFORM_BUTTONS[op]));
+      for (const [index, { from, to }] of plan.moves.entries()) {
+        await press(button(new RegExp(`^${squareName(from)},`)));
+        if (index === 0) await screenshot('2-play');
+        await press(button(new RegExp(`^${squareName(to)},`)));
+      }
+
+      await expect(page.getByText('Solved: 1 point')).toBeVisible();
+      await screenshot('3-result');
+      expect(await boardBox()).toEqual(boardAtStart); // nothing may jump mid-round
+    });
+  });
+}

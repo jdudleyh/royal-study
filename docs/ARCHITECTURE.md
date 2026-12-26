@@ -13,18 +13,27 @@ src/
     game.ts            createGame(settings, seed); applyAction(state, action)
     serialize.ts       encode/decode position + action log (for URLs/network later)
   ui/
-    App.tsx
-    GameLayout.tsx     stacked vs side-by-side layout (docs/LAYOUT.md), CSS grid
-    persistence.ts     save/restore (settings, seed, actionLog) after every action
-    platform.ts        wake lock, vibrate, reduced-motion — all feature-detected
-    Board.tsx          3x3 board, click-to-select + click-to-move, drag optional
+    App.tsx            settings screen or game; resume
+    Game.tsx           useReducer around applyAction; selection, keyboard, haptics
+    GameLayout.tsx     the game screen's grid; stacked vs side by side is in styles.css
+    Board.tsx          3x3 board, tap-tap, drag as a bonus
+    Pieces.tsx         SVG pieces, shared by the board and the card
     TargetCard.tsx     mini board showing target, with rotate/flip buttons
-    BidPanel.tsx       enter bid, optional study timer
-    HUD.tsx            moves used / bid / score / level
-    RoundResult.tsx    result, optimal count, "show solution" replay
-    Settings.tsx       level 1/2/3, practice vs challenge, timer on/off, game length
+    HUD.tsx            card / score / bid / moves used (or time left)
+    BidPanel.tsx       bid stepper (Stepper.tsx) + lock in
+    PlayActions.tsx    undo, give up with confirmation
+    RoundResult.tsx    result, optimal count; phase 5 adds "show solution"
+    GameOver.tsx       final score, moves vs optimal on solved cards
+    Menu.tsx           level, mode, seed, leave
+    Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
+    persistence.ts     save/restore (settings, seed, actionLog, timer deadline) and prefs
+    platform.ts        wake lock, vibrate, reduced motion, all feature-detected
+    useStudyTimer.ts   countdown from a wall-clock deadline (studyDeadline.ts)
+    notation.ts        a1-c3 square names for labels
+    styles.css         the only stylesheet
   main.tsx
-tests/                 mirrors src/engine
+tests/                 engine and UI tests (Vitest)
+e2e/                   plays a round at every LAYOUT.md viewport (Playwright)
 ```
 
 ## Key data types (sketch — refine in code)

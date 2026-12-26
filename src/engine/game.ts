@@ -54,7 +54,7 @@ function accept(state: GameState): ActionResult {
  * Why these settings can't be used, or null if they can. Checks even what the types
  * promise, because saved games and share links arrive as untyped data.
  */
-function settingsProblem(settings: Settings): string | null {
+export function settingsProblem(settings: Settings): string | null {
   if (typeof settings !== 'object' || settings === null) return 'settings must be an object';
   const { level, mode, studyTimerSeconds, targetPoints, maxCards, minTargetDistance } = settings;
   const isPositiveInteger = (value: number) => Number.isInteger(value) && value >= 1;
@@ -202,14 +202,16 @@ function timeOut(state: GameState): ActionResult {
   return accept(endRound(state, 'timedOut'));
 }
 
+/** Whether enough points or cards have been reached to end the game, RULES §5. */
+export function isGameDecided({ settings, score, history }: GameState): boolean {
+  return score >= settings.targetPoints || history.length >= settings.maxCards;
+}
+
 /** Goes to the next card, or to gameOver if the round just finished was the last. */
 function nextRound(state: GameState): ActionResult {
   if (state.phase !== 'roundOver') return reject('The round is not over');
-  const { settings, score, history } = state;
-  if (score >= settings.targetPoints || history.length >= settings.maxCards) {
-    return accept({ ...state, phase: 'gameOver' });
-  }
-  const [round, rng] = drawRound(settings, state.rng, state.board);
+  if (isGameDecided(state)) return accept({ ...state, phase: 'gameOver' });
+  const [round, rng] = drawRound(state.settings, state.rng, state.board);
   return accept({ ...state, phase: 'studying', rng, round });
 }
 
