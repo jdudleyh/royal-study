@@ -43,7 +43,7 @@ test('pieces can be tried out', () => {
   render(<App />);
   press('How to play');
   press('Next');
-  press('a1, rook');
+  press('b1, rook');
   expect(screen.getByRole('status').textContent).toMatch(/^The rook/);
   press('c1, can move here');
   expect(screen.getByRole('button', { name: 'c1, rook' })).toBeTruthy();

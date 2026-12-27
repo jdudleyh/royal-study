@@ -230,7 +230,7 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await press(button('How to play'));
       for (let step = 1; step <= 4; step++) {
         await expect(page.getByText(`${step} of 4`)).toBeVisible();
-        if (step === 2) await press(button('b2, queen'));
+        if (step === 2) await press(button('c3, queen'));
         expect(await guideProblems(page)).toEqual([]);
         await page.screenshot({
           path: `e2e/screenshots/${name}-${project.name}-guide-${step}.png`,

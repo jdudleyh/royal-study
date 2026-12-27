@@ -17,6 +17,8 @@ import { useSettled } from './useSettled';
 const START = decodePosition('54601');
 /** One rook move away from START. */
 const CARD = decodePosition('54801');
+/** Every piece has good moves to show, and the bishop and queen can go a long way. */
+const PRACTICE = decodePosition('32706');
 
 const PIECE_MOVES: Readonly<Record<Piece, string>> = {
   K: 'The king moves one square in any direction.',
@@ -56,7 +58,7 @@ function Goal() {
 }
 
 function Moves() {
-  const [board, setBoard] = useState(START);
+  const [board, setBoard] = useState(PRACTICE);
   const pieces = usePieceSelection(board, true, (piece: Piece, to: Square) => {
     const move = legalMoves(board).find((legal) => legal.piece === piece && legal.to === to);
     if (move) setBoard(applyMove(board, move));
@@ -87,12 +89,6 @@ function Moves() {
 function Bidding() {
   return (
     <>
-      <div className="guide-figures turns">
-        <Figure label="The card" position={CARD} />
-        <Figure label="Rotated" position={applyTransform(CARD, 'rotCW')} />
-        <Figure label="Flipped horizontally" position={applyTransform(CARD, 'flipH')} />
-        <Figure label="Flipped vertically" position={applyTransform(CARD, 'flipV')} />
-      </div>
       <div className="guide-text">
         <p>
           Before you touch a piece, study the card and <strong>bid</strong>: say how many moves you
@@ -102,6 +98,12 @@ function Bidding() {
           At Level 2 you can also rotate the card, and at Level 3 flip it horizontally or vertically
           too. Each rotation or flip costs one move, so count it in your bid.
         </p>
+      </div>
+      <div className="guide-figures turns">
+        <Figure label="The card" position={CARD} />
+        <Figure label="Rotated" position={applyTransform(CARD, 'rotCW')} />
+        <Figure label="Flipped horizontally" position={applyTransform(CARD, 'flipH')} />
+        <Figure label="Flipped vertically" position={applyTransform(CARD, 'flipV')} />
       </div>
     </>
   );
