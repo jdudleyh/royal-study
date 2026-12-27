@@ -6,6 +6,24 @@ export function vibrate(milliseconds: number): void {
   if (canVibrate) navigator.vibrate(milliseconds);
 }
 
+/** Opens the share menu on phones and tablets; elsewhere copies the link. */
+export async function shareLink(url: string, text: string): Promise<'shared' | 'copied' | 'failed'> {
+  if ('share' in navigator && window.matchMedia?.('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title: 'Royal Study', text, url });
+      return 'shared';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return 'shared'; // closed
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'copied';
+  } catch {
+    return 'failed'; // for example, no clipboard without https
+  }
+}
+
 export function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }

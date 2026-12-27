@@ -133,6 +133,9 @@ chooses which card to solve first. A transform applies to only one of the two ca
   transforms, at every level: with transforms, some boards have no target 9 away. So at
   Levels 2–3 a hard card can have a lower optimal count. The minimum of 3 above still
   applies.
+- **[HOUSE]** A finished card can be shared as a link holding the level, the starting
+  position and the target. It opens as a one-card game with no study timer, scored as in
+  §5, and doesn't count toward the stats.
 - Seeded RNG so a game is reproducible and shareable (needed for remote play later).
 
 ## 7. Known facts from analysis (use as test expectations)

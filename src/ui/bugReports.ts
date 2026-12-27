@@ -1,3 +1,4 @@
+import { encodePuzzle } from '../engine/serialize';
 import type { Action, GameState, Settings } from '../engine/types';
 
 const REPORTS_KEY = 'royal-study/bug-reports';
@@ -38,7 +39,9 @@ export function reportBug(state: GameState): void {
   const { seed, settings, history, actionLog, round } = state;
   if (!round.result) return;
   const card = history.length;
-  const id = `${seed}-L${settings.level}-card${card}-${actionLog.length}`;
+  const { level, puzzle } = settings;
+  const source = puzzle ? `puzzle${encodePuzzle(level, puzzle)}` : `${seed}-L${level}`;
+  const id = `${source}-card${card}-${actionLog.length}`;
   const saved = loadBugReports();
   // Reopening a finished round must not report it again.
   if (reportedNow.has(id) || saved.some((report) => report.id === id)) return;

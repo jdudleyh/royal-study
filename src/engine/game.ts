@@ -1,4 +1,4 @@
-import { encodePosition } from './board';
+import { PIECES, SQUARES, encodePosition, isLegalPosition } from './board';
 import { DIFFICULTY_BANDS, drawCard } from './cards';
 import { applyMove, legalMoves } from './moves';
 import { optimalCost } from './solver';
@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   maxCards: 10,
   minTargetDistance: 3,
   difficulty: 'any',
+  puzzle: null,
 };
 
 /** How far above the optimal count a bid may be and still score, RULES §5. */
@@ -52,6 +53,23 @@ function reject(reason: string): ActionResult {
 
 function accept(state: GameState): ActionResult {
   return { ok: true, state };
+}
+
+function isPosition(value: Position): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    PIECES.every((piece) => SQUARES.includes(value[piece])) &&
+    isLegalPosition(value)
+  );
+}
+
+function puzzleProblem({ puzzle, maxCards }: Settings): string | null {
+  if (puzzle === null) return null;
+  if (typeof puzzle !== 'object') return 'puzzle must be an object or null';
+  if (!isPosition(puzzle.from) || !isPosition(puzzle.target)) return 'puzzle positions must be legal';
+  if (encodePosition(puzzle.from) === encodePosition(puzzle.target)) return 'puzzle is already solved';
+  return maxCards === 1 ? null : 'maxCards must be 1 with a puzzle';
 }
 
 /**
@@ -84,11 +102,15 @@ export function settingsProblem(settings: Settings): string | null {
   if (difficulty !== 'any' && minTargetDistance !== LOWEST_MIN_TARGET_DISTANCE) {
     return `minTargetDistance must be ${LOWEST_MIN_TARGET_DISTANCE} with a difficulty band`;
   }
-  return null;
+  return puzzleProblem(settings);
 }
 
 function setupProblem(settings: Settings, seed: number): string | null {
   return settingsProblem(settings) ?? (Number.isInteger(seed) ? null : 'seed must be an integer');
+}
+
+function newRound(startBoard: Position, target: Position): Round {
+  return { startBoard, target, card: target, bid: null, steps: [], usedUndo: false, result: null };
 }
 
 function drawRound(settings: Settings, rng: number, board: Position): [Round, number] {
@@ -98,27 +120,22 @@ function drawRound(settings: Settings, rng: number, board: Position): [Round, nu
     minDistance: settings.minTargetDistance,
     difficulty: settings.difficulty,
   });
-  const round: Round = {
-    startBoard: board,
-    target,
-    card: target,
-    bid: null,
-    steps: [],
-    usedUndo: false,
-    result: null,
-  };
-  return [round, after];
+  return [newRound(board, target), after];
 }
 
 /**
  * Starts a solo game, RULES §5: one card sets up the board, the next is the target.
+ * A shared puzzle brings both itself.
  * Throws on unusable settings; use `replay` for untrusted data.
  */
 export function createGame(settings: Settings, seed: number): GameState {
   const problem = setupProblem(settings, seed);
   if (problem) throw new Error(problem);
-  const [board, afterBoard] = drawCard(seed);
-  const [round, rng] = drawRound(settings, afterBoard, board);
+  const { puzzle } = settings;
+  const [board, afterBoard] = puzzle ? [puzzle.from, seed] : drawCard(seed);
+  const [round, rng] = puzzle
+    ? [newRound(board, puzzle.target), afterBoard]
+    : drawRound(settings, afterBoard, board);
   return {
     settings,
     seed,

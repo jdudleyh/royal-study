@@ -27,6 +27,9 @@ export type Mode = 'practice' | 'challenge';
 /** How far away target cards are, RULES §6. 'any' has no band. */
 export type Difficulty = 'any' | 'easy' | 'medium' | 'hard';
 
+/** One given card, instead of cards drawn from the seed. */
+export type Puzzle = Readonly<{ from: Position; target: Position }>;
+
 export type Settings = Readonly<{
   level: Level;
   mode: Mode;
@@ -38,6 +41,8 @@ export type Settings = Readonly<{
   /** Lowest optimal cost a target card may have. */
   minTargetDistance: number;
   difficulty: Difficulty;
+  /** A shared puzzle to play as a one-card game, or null for a normal game. */
+  puzzle: Puzzle | null;
 }>;
 
 export type Action =

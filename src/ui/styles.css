@@ -409,6 +409,28 @@ button.danger {
   font-size: 24px;
 }
 
+.result header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.result .share {
+  flex: none;
+}
+
+.share-link {
+  width: 45%;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
 .result .badge {
   margin-top: 4px;
   color: var(--accent);

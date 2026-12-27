@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { DEFAULT_SETTINGS, createGame } from '../src/engine/game';
+import { encodePuzzle } from '../src/engine/serialize';
 import { solve } from '../src/engine/solver';
 import type { TransformOp } from '../src/engine/types';
 import { squareName } from '../src/ui/notation';
@@ -31,12 +32,15 @@ function findPuzzle() {
   for (let seed = 1; seed <= 100; seed++) {
     const game = createGame({ ...DEFAULT_SETTINGS, level: 3 }, seed);
     const plan = solve(game.board, game.round.target, 3);
-    if (plan.transformOps.length > 0 && plan.moves.length > 0) return { seed, plan };
+    if (plan.transformOps.length > 0 && plan.moves.length > 0) {
+      const code = encodePuzzle(3, { from: game.board, target: game.round.target });
+      return { seed, plan, code };
+    }
   }
   throw new Error('No suitable puzzle found');
 }
 
-const { seed: SEED, plan } = findPuzzle();
+const { seed: SEED, plan, code } = findPuzzle();
 
 /** Everything that breaks LAYOUT.md on the current screen; empty when all is well. */
 function layoutProblems(page: Page): Promise<string[]> {
@@ -154,6 +158,22 @@ for (const { name, width, height, touch } of VIEWPORTS) {
         path: `e2e/screenshots/${name}-${project.name}-5-start.png`,
         fullPage: true,
       });
+    });
+
+    test('opens a shared puzzle', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      const button = (label: string) => page.getByRole('button', { name: label, exact: true });
+      await page.goto(`/#puzzle=${code}`);
+      await press(button('Lock in bid'));
+      await press(button('Give up'));
+      await press(button('Yes, give up'));
+      await expect(button('Share')).toBeVisible();
+      await page.waitForFunction(() => document.getAnimations().length === 0);
+      expect(await layoutProblems(page)).toEqual([]);
+      await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-6-puzzle.png` });
+      await press(button('Done'));
+      await expect(button('Start game')).toBeVisible();
+      expect(new URL(page.url()).hash).toBe('');
     });
   });
 }

@@ -12,7 +12,7 @@ src/
     solver.ts          BFS distance table, optimalCost(from, target, level), solve()
     solutionFrames.ts  the optimal solution step by step, for the replay
     game.ts            createGame(settings, seed); applyAction(state, action)
-    serialize.ts       encode/decode position + action log (for URLs/network later)
+    serialize.ts       encode/decode a puzzle (level, start, target) for share links
   ui/
     App.tsx            settings screen or game; resume
     Game.tsx           useReducer around applyAction; selection, keyboard, haptics
@@ -28,6 +28,7 @@ src/
     GameOver.tsx       final score, moves vs optimal on solved cards
     Menu.tsx           level, mode, seed, leave
     Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
+    puzzleLink.ts      share links: "#puzzle=" + the puzzle code (ShareButton.tsx)
     Choices.tsx        one-of-several buttons
     theme.ts           light, dark or auto (ThemeChoice.tsx: start screen and menu; a script
                        in index.html applies it before the first paint)

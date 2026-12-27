@@ -7,7 +7,7 @@ export function Menu({ state: { settings, seed }, onClose, onLeave }: Props) {
   return (
     <div className="overlay">
       <section className="menu" role="dialog" aria-modal="true" aria-label="Menu">
-        <h2>This game</h2>
+        <h2>{settings.puzzle ? 'Shared puzzle' : 'This game'}</h2>
         <dl className="totals">
           <div>
             <dt>Level</dt>
@@ -17,10 +17,12 @@ export function Menu({ state: { settings, seed }, onClose, onLeave }: Props) {
             <dt>Mode</dt>
             <dd>{settings.mode === 'practice' ? 'Practice' : 'Challenge'}</dd>
           </div>
-          <div>
-            <dt>Seed</dt>
-            <dd>{seed}</dd>
-          </div>
+          {!settings.puzzle && (
+            <div>
+              <dt>Seed</dt>
+              <dd>{seed}</dd>
+            </div>
+          )}
         </dl>
         <ThemeChoice />
         <p className="shortcuts">
@@ -31,7 +33,7 @@ export function Menu({ state: { settings, seed }, onClose, onLeave }: Props) {
           Back to the board
         </button>
         <button type="button" onClick={onLeave}>
-          Leave (game stays saved)
+          {settings.puzzle ? 'Leave puzzle' : 'Leave (game stays saved)'}
         </button>
       </section>
     </div>

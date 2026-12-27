@@ -1,7 +1,10 @@
 import { DEFAULT_SETTINGS, replay, settingsProblem } from '../engine/game';
+import { encodePuzzle } from '../engine/serialize';
 import type { Action, GameState, Settings } from '../engine/types';
 
 const GAME_KEY = 'royal-study/game';
+/** Kept apart, so opening a shared puzzle never replaces a game in progress. */
+const PUZZLE_KEY = 'royal-study/puzzle';
 const PREFS_KEY = 'royal-study/prefs';
 
 export type SavedGame = Readonly<{
@@ -24,9 +27,10 @@ function read(key: string): Record<string, unknown> | null {
   }
 }
 
-/** Settings saved before the difficulty setting existed don't have it. */
+/** Older saves lack the settings that were added later. */
 function readSettings(value: unknown): Settings {
-  return { difficulty: DEFAULT_SETTINGS.difficulty, ...(value as Omit<Settings, 'difficulty'>) };
+  const { difficulty, puzzle } = DEFAULT_SETTINGS;
+  return { difficulty, puzzle, ...(value as Omit<Settings, 'difficulty' | 'puzzle'>) };
 }
 
 function write(key: string, value: unknown): void {
@@ -37,22 +41,23 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export function saveGame({ state, deadline }: SavedGame): void {
-  if (state.phase === 'gameOver') {
-    try {
-      localStorage.removeItem(GAME_KEY);
-    } catch {
-      // Nothing to clean up without storage.
-    }
-    return;
+function remove(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing to clean up without storage.
   }
-  const { settings, seed, actionLog } = state;
-  write(GAME_KEY, { settings, seed, actionLog, deadline });
 }
 
-/** The unfinished game, rebuilt by the engine, or null if there is none it accepts. */
-export function loadGame(): SavedGame | null {
-  const saved = read(GAME_KEY);
+export function saveGame({ state, deadline }: SavedGame): void {
+  const { settings, seed, actionLog } = state;
+  const key = settings.puzzle ? PUZZLE_KEY : GAME_KEY;
+  if (state.phase === 'gameOver') remove(key);
+  else write(key, { settings, seed, actionLog, deadline });
+}
+
+function load(key: string): SavedGame | null {
+  const saved = read(key);
   if (!saved) return null;
   const result = replay(
     readSettings(saved.settings),
@@ -62,6 +67,23 @@ export function loadGame(): SavedGame | null {
   if (!result.ok || result.state.phase === 'gameOver') return null;
   const deadline = typeof saved.deadline === 'number' ? saved.deadline : null;
   return { state: result.state, deadline };
+}
+
+/** The unfinished game, rebuilt by the engine, or null if there is none it accepts. */
+export function loadGame(): SavedGame | null {
+  return load(GAME_KEY);
+}
+
+/** The unfinished game of this shared puzzle, if it is the one played last. */
+export function loadPuzzleGame(code: string): SavedGame | null {
+  const saved = load(PUZZLE_KEY);
+  const { level, puzzle } = saved?.state.settings ?? {};
+  return level && puzzle && encodePuzzle(level, puzzle) === code ? saved : null;
+}
+
+/** Done with the shared puzzle: its link starts afresh next time. */
+export function forgetPuzzleGame(): void {
+  remove(PUZZLE_KEY);
 }
 
 export function savePrefs(prefs: Prefs): void {

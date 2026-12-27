@@ -11,7 +11,7 @@ import { GameLayout } from './GameLayout';
 import { GameOver } from './GameOver';
 import { HUD } from './HUD';
 import { Menu } from './Menu';
-import { saveGame } from './persistence';
+import { forgetPuzzleGame, saveGame } from './persistence';
 import type { SavedGame } from './persistence';
 import { vibrate } from './platform';
 import { PlayActions } from './PlayActions';
@@ -121,6 +121,11 @@ export function Game({ initial, haptics, onLeave }: Props) {
   }
 
   function nextRound() {
+    if (settings.puzzle) {
+      forgetPuzzleGame();
+      leave();
+      return;
+    }
     dispatch({ type: 'nextRound' });
     setDeadline(studyDeadline(settings));
     setBid(STARTING_BID);
@@ -201,6 +206,8 @@ export function Game({ initial, haptics, onLeave }: Props) {
       <RoundResult
         round={round}
         result={round.result}
+        level={settings.level}
+        isPuzzle={settings.puzzle !== null}
         isLast={isGameDecided(state)}
         isSolverBug={beatsOptimal(state)}
         onShowSolution={() => setReplayStep(0)}

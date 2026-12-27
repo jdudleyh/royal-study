@@ -1,9 +1,13 @@
 import { MAX_BID_ABOVE_OPTIMAL } from '../engine/game';
-import type { Round, RoundResult as Result } from '../engine/types';
+import type { Level, Round, RoundResult as Result } from '../engine/types';
+import { ShareButton } from './ShareButton';
 
 type Props = Readonly<{
   round: Round;
   result: Result;
+  level: Level;
+  /** A shared puzzle, so there is no next card or final score. */
+  isPuzzle: boolean;
   /** Whether the game ends after this round. */
   isLast: boolean;
   /** Solved in fewer moves than "optimal", which should be impossible. */
@@ -27,18 +31,24 @@ function explain({ bid, usedUndo }: Round, { outcome, movesUsed, point, bidTooHi
   return ['Solved', 'No point this time.'];
 }
 
-export function RoundResult({ round, result, isLast, isSolverBug, onShowSolution, onNext }: Props) {
+export function RoundResult(props: Props) {
+  const { round, result, level, isPuzzle, isLast, isSolverBug, onShowSolution, onNext } = props;
   const [title, detail] = explain(round, result);
+  const puzzle = { from: round.startBoard, target: round.target };
+  const nextLabel = isPuzzle ? 'Done' : isLast ? 'See final score' : 'Next card';
   return (
     <section className={result.point ? 'result won' : 'result'} aria-label="Round result">
-      <div role="status">
-        <h2>{title}</h2>
-        <p>{detail}</p>
-        {result.perfectRead && <p className="badge">Perfect read: you bid the optimal count</p>}
-        {isSolverBug && (
-          <p className="badge">You beat the “optimal” count! That is a bug, and it was logged.</p>
-        )}
-      </div>
+      <header>
+        <div role="status">
+          <h2>{title}</h2>
+          <p>{detail}</p>
+          {result.perfectRead && <p className="badge">Perfect read: you bid the optimal count</p>}
+          {isSolverBug && (
+            <p className="badge">You beat the “optimal” count! That is a bug, and it was logged.</p>
+          )}
+        </div>
+        <ShareButton level={level} puzzle={puzzle} />
+      </header>
       <dl>
         <div>
           <dt>Moves</dt>
@@ -58,7 +68,7 @@ export function RoundResult({ round, result, isLast, isSolverBug, onShowSolution
           Show solution
         </button>
         <button type="button" className="primary" autoFocus onClick={onNext}>
-          {isLast ? 'See final score' : 'Next card'}
+          {nextLabel}
         </button>
       </div>
     </section>

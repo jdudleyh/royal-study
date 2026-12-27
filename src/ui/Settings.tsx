@@ -46,11 +46,13 @@ function randomSeed(): string {
 type Props = Readonly<{
   prefs: Prefs;
   saved: SavedGame | null;
+  /** The page was opened with a puzzle link that can't be read. */
+  brokenLink: boolean;
   onResume: (saved: SavedGame) => void;
   onStart: (prefs: Prefs, seed: number) => void;
 }>;
 
-export function Settings({ prefs, saved, onResume, onStart }: Props) {
+export function Settings({ prefs, saved, brokenLink, onResume, onStart }: Props) {
   const [settings, setSettings] = useState(prefs.settings);
   const [haptics, setHaptics] = useState(prefs.haptics);
   const [seed, setSeed] = useState(randomSeed);
@@ -71,6 +73,9 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
         Study the card, bid how many moves you need, then match it. To score, keep to your bid,
         and bid no more than {MAX_BID_ABOVE_OPTIMAL} above the fewest moves possible.
       </p>
+      {brokenLink && (
+        <p role="alert">That puzzle link doesn’t work. Part of it may be missing.</p>
+      )}
       <UpdatePrompt />
       {saved && (
         <button type="button" className="resume" onClick={() => onResume(saved)}>
