@@ -43,6 +43,8 @@ export type Settings = Readonly<{
   difficulty: Difficulty;
   /** A shared puzzle to play as a one-card game, or null for a normal game. */
   puzzle: Puzzle | null;
+  /** The cards of a shared game, each with its own starting position, or null. */
+  cards: readonly Puzzle[] | null;
 }>;
 
 export type Action =

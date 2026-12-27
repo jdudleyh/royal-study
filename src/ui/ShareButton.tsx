@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import type { Level, Puzzle } from '../engine/types';
 import { shareLink } from './platform';
-import { puzzleUrl } from './puzzleLink';
 
-/** Shares the puzzle without giving away how many moves it needs. */
-export function ShareButton({ level, puzzle }: { level: Level; puzzle: Puzzle }) {
+type Props = Readonly<{
+  url: string;
+  /** Goes with the link when it is sent from a phone. */
+  text: string;
+  label?: string;
+}>;
+
+export function ShareButton({ url, text, label = 'Share' }: Props) {
   const [outcome, setOutcome] = useState<'shared' | 'copied' | 'failed' | null>(null);
-  const url = puzzleUrl(level, puzzle);
 
   if (outcome === 'failed') {
     return (
@@ -25,11 +28,9 @@ export function ShareButton({ level, puzzle }: { level: Level; puzzle: Puzzle })
       type="button"
       className="share"
       aria-live="polite"
-      onClick={async () =>
-        setOutcome(await shareLink(url, `Royal Study, level ${level}: can you solve this card?`))
-      }
+      onClick={async () => setOutcome(await shareLink(url, text))}
     >
-      {outcome === 'copied' ? 'Link copied' : 'Share'}
+      {outcome === 'copied' ? 'Link copied' : label}
     </button>
   );
 }

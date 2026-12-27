@@ -150,6 +150,11 @@ chooses which card to solve first. A transform applies to only one of the two ca
 - **[HOUSE]** A finished card can be shared as a link holding the level, the starting
   position and the target. It opens as a one-card game with no study timer, scored as in
   §5, and doesn't count toward the stats.
+- **[HOUSE]** A finished game can be shared too, as a link holding its level, mode, study
+  timer and every card played, each with the position it started from. In a shared game each
+  card starts from that position, even if the card before it was given up or solved another
+  way (instead of the chaining in §5), so everyone plays exactly the same cards. Otherwise it
+  is scored and ends as in §5. It doesn't count toward the stats.
 - Seeded RNG so a game is reproducible and shareable (needed for remote play later).
 
 ## 7. Known facts from analysis (use as test expectations)

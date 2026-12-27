@@ -63,7 +63,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
     const { movesUsed, optimal } = state.round.result;
     const { level } = settings;
     const puzzle = { from: round.startBoard, target: round.target };
-    const source = settings.puzzle ? `puzzle${encodePuzzle(level, puzzle)}` : `${seed}-L${level}`;
+    const source = settings.puzzle || settings.cards ? `puzzle${encodePuzzle(level, puzzle)}` : `${seed}-L${level}`;
     reportBug({ source, seed, card: history.length, movesUsed, optimal, settings, actionLog });
   }, [phase, state]);
 
@@ -225,13 +225,19 @@ export function Game({ initial, haptics, onLeave }: Props) {
       />
       {menuOpen && (
         <Menu
-          title={settings.puzzle ? 'Shared puzzle' : 'This game'}
+          title={settings.puzzle ? 'Shared puzzle' : settings.cards ? 'Shared game' : 'This game'}
           facts={[
             ['Level', settings.level],
             ['Mode', settings.mode === 'practice' ? 'Practice' : 'Challenge'],
-            ...(settings.puzzle ? [] : [['Seed', state.seed] as const]),
+            ...(settings.puzzle || settings.cards ? [] : [['Seed', state.seed] as const]),
           ]}
-          leaveLabel={settings.puzzle ? 'Leave puzzle' : 'Leave (game stays saved)'}
+          leaveLabel={
+            settings.puzzle
+              ? 'Leave puzzle'
+              : settings.cards
+                ? 'Leave (the link continues it)'
+                : 'Leave (game stays saved)'
+          }
           guideNote={secondsLeft === null ? undefined : 'Your study timer keeps running.'}
           onClose={() => setMenuOpen(false)}
           onLeave={leave}

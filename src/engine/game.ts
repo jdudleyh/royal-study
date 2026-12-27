@@ -8,6 +8,7 @@ import type {
   GameState,
   Piece,
   Position,
+  Puzzle,
   Round,
   RoundResult,
   Settings,
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   minTargetDistance: 3,
   difficulty: 'any',
   puzzle: null,
+  cards: null,
 };
 
 /** How far above the optimal count a bid may be and still score, RULES §5. */
@@ -64,12 +66,26 @@ function isPosition(value: Position): boolean {
   );
 }
 
-function puzzleProblem({ puzzle, maxCards }: Settings): string | null {
-  if (puzzle === null) return null;
-  if (typeof puzzle !== 'object') return 'puzzle must be an object or null';
+function puzzleProblem(puzzle: Puzzle): string | null {
+  if (typeof puzzle !== 'object' || puzzle === null) return 'a puzzle must be an object';
   if (!isPosition(puzzle.from) || !isPosition(puzzle.target)) return 'puzzle positions must be legal';
   if (encodePosition(puzzle.from) === encodePosition(puzzle.target)) return 'puzzle is already solved';
-  return maxCards === 1 ? null : 'maxCards must be 1 with a puzzle';
+  return null;
+}
+
+function givenCardsProblem({ puzzle, cards, maxCards }: Settings): string | null {
+  if (puzzle !== null && cards !== null) return 'puzzle and cards cannot be combined';
+  if (puzzle !== null) {
+    return puzzleProblem(puzzle) ?? (maxCards === 1 ? null : 'maxCards must be 1 with a puzzle');
+  }
+  if (cards === null) return null;
+  if (!Array.isArray(cards)) return 'cards must be a list or null';
+  if (maxCards !== cards.length) return 'maxCards must be the number of cards';
+  for (const card of cards as readonly Puzzle[]) {
+    const problem = puzzleProblem(card);
+    if (problem) return problem;
+  }
+  return null;
 }
 
 /**
@@ -102,7 +118,7 @@ export function settingsProblem(settings: Settings): string | null {
   if (difficulty !== 'any' && minTargetDistance !== LOWEST_MIN_TARGET_DISTANCE) {
     return `minTargetDistance must be ${LOWEST_MIN_TARGET_DISTANCE} with a difficulty band`;
   }
-  return puzzleProblem(settings);
+  return givenCardsProblem(settings);
 }
 
 function setupProblem(settings: Settings, seed: number): string | null {
@@ -125,13 +141,13 @@ function drawRound(settings: Settings, rng: number, board: Position): [Round, nu
 
 /**
  * Starts a solo game, RULES §5: one card sets up the board, the next is the target.
- * A shared puzzle brings both itself.
+ * A shared puzzle or game brings both itself.
  * Throws on unusable settings; use `replay` for untrusted data.
  */
 export function createGame(settings: Settings, seed: number): GameState {
   const problem = setupProblem(settings, seed);
   if (problem) throw new Error(problem);
-  const { puzzle } = settings;
+  const puzzle = settings.puzzle ?? settings.cards?.[0];
   const [board, afterBoard] = puzzle ? [puzzle.from, seed] : drawCard(seed);
   const [round, rng] = puzzle
     ? [newRound(board, puzzle.target), afterBoard]
@@ -243,6 +259,16 @@ export function isGameDecided({ settings, score, history }: GameState): boolean 
 function nextRound(state: GameState): ActionResult {
   if (state.phase !== 'roundOver') return reject('The round is not over');
   if (isGameDecided(state)) return accept({ ...state, phase: 'gameOver' });
+  const given = state.settings.cards?.[state.history.length];
+  if (given) {
+    // RULES §6: a shared game doesn't chain; everyone starts this card from here.
+    return accept({
+      ...state,
+      phase: 'studying',
+      board: given.from,
+      round: newRound(given.from, given.target),
+    });
+  }
   const [round, rng] = drawRound(state.settings, state.rng, state.board);
   return accept({ ...state, phase: 'studying', rng, round });
 }

@@ -2,12 +2,13 @@ import type { Skill } from '../engine/computer';
 import { replayDuel } from '../engine/duel';
 import type { DuelAction, DuelSettings, DuelState } from '../engine/duel';
 import { DEFAULT_SETTINGS, replay, settingsProblem } from '../engine/game';
-import { encodePuzzle } from '../engine/serialize';
+import { encodeGame, encodePuzzle, sharedGame } from '../engine/serialize';
 import type { Action, GameState, Settings } from '../engine/types';
 
 const GAME_KEY = 'royal-study/game';
-/** Kept apart, so opening a shared puzzle never replaces a game in progress. */
+/** Kept apart, so opening a link never replaces a game in progress. */
 const PUZZLE_KEY = 'royal-study/puzzle';
+const SHARED_GAME_KEY = 'royal-study/shared-game';
 const DUEL_KEY = 'royal-study/duel';
 const PREFS_KEY = 'royal-study/prefs';
 const GUIDE_KEY = 'royal-study/guide';
@@ -56,8 +57,8 @@ function read(key: string): Record<string, unknown> | null {
 
 /** Older saves lack the settings that were added later. */
 function readSettings(value: unknown): Settings {
-  const { difficulty, puzzle } = DEFAULT_SETTINGS;
-  return { difficulty, puzzle, ...(value as Omit<Settings, 'difficulty' | 'puzzle'>) };
+  const { difficulty, puzzle, cards } = DEFAULT_SETTINGS;
+  return { difficulty, puzzle, cards, ...(value as Omit<Settings, 'difficulty' | 'puzzle' | 'cards'>) };
 }
 
 function write(key: string, value: unknown): void {
@@ -78,7 +79,7 @@ function remove(key: string): void {
 
 export function saveGame({ state, deadline }: SavedGame): void {
   const { settings, seed, actionLog } = state;
-  const key = settings.puzzle ? PUZZLE_KEY : GAME_KEY;
+  const key = settings.puzzle ? PUZZLE_KEY : settings.cards ? SHARED_GAME_KEY : GAME_KEY;
   if (state.phase === 'gameOver') remove(key);
   else write(key, { settings, seed, actionLog, deadline });
 }
@@ -106,6 +107,12 @@ export function loadPuzzleGame(code: string): SavedGame | null {
   const saved = load(PUZZLE_KEY);
   const { level, puzzle } = saved?.state.settings ?? {};
   return level && puzzle && encodePuzzle(level, puzzle) === code ? saved : null;
+}
+
+/** The unfinished game with this code, if it is the shared game played last. */
+export function loadSharedGame(code: string): SavedGame | null {
+  const saved = load(SHARED_GAME_KEY);
+  return saved?.state.settings.cards && encodeGame(sharedGame(saved.state)) === code ? saved : null;
 }
 
 /** Done with the shared puzzle: its link starts afresh next time. */

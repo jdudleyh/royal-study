@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { Level, Puzzle } from '../engine/types';
+import { puzzleUrl } from './links';
 import { ShareButton } from './ShareButton';
 
 type Props = Readonly<{
@@ -35,7 +36,11 @@ export function ResultSheet(props: Props) {
           <h2>{props.title}</h2>
           {props.children}
         </div>
-        <ShareButton level={props.level} puzzle={props.puzzle} />
+        {/* Nothing here may give away how many moves the card needs. */}
+        <ShareButton
+          url={puzzleUrl(props.level, props.puzzle)}
+          text={`Royal Study, level ${props.level}: can you solve this card?`}
+        />
       </header>
       <dl>
         <div>

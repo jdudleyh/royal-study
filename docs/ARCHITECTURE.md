@@ -36,7 +36,8 @@ src/
     Guide.tsx          how to play, in four steps; opens from the start screen and the menu.
                        GuideOffer.tsx offers it once to newcomers who open a shared puzzle
     Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
-    puzzleLink.ts      share links: "#puzzle=" + the puzzle code (ShareButton.tsx)
+    links.ts           share links (ShareButton.tsx): "#puzzle=" + one card, "#game=" + every
+                       card of a finished game, which opens on Invitation.tsx
     Choices.tsx        one-of-several buttons
     theme.ts           light, dark or auto (ThemeChoice.tsx: start screen and menu; a script
                        in index.html applies it before the first paint)

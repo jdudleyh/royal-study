@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { DEFAULT_SETTINGS, createGame } from '../src/engine/game';
-import { encodePuzzle } from '../src/engine/serialize';
+import { encodeGame, encodePuzzle } from '../src/engine/serialize';
 import { solve } from '../src/engine/solver';
 import type { TransformOp } from '../src/engine/types';
 import { squareName } from '../src/ui/notation';
@@ -34,13 +34,15 @@ function findPuzzle() {
     const plan = solve(game.board, game.round.target, 3);
     if (plan.transformOps.length > 0 && plan.moves.length > 0) {
       const code = encodePuzzle(3, { from: game.board, target: game.round.target });
-      return { seed, plan, code };
+      const card = { from: game.board, target: game.round.target };
+      const shared = { level: 3, mode: 'challenge', studyTimerSeconds: 60, cards: [card, card] } as const;
+      return { seed, plan, code, gameCode: encodeGame(shared) };
     }
   }
   throw new Error('No suitable puzzle found');
 }
 
-const { seed: SEED, plan, code } = findPuzzle();
+const { seed: SEED, plan, code, gameCode } = findPuzzle();
 
 /** Everything that breaks LAYOUT.md on the current screen; empty when all is well. */
 function layoutProblems(page: Page): Promise<string[]> {
@@ -238,6 +240,31 @@ for (const { name, width, height, touch } of VIEWPORTS) {
         await press(button(step === 4 ? 'Done' : 'Next'));
       }
       await expect(page.getByRole('dialog')).toBeHidden();
+    });
+
+    test('plays a shared game', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      const button = (label: string) => page.getByRole('button', { name: label, exact: true });
+      const screenshot = async (stage: string) => {
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+        await page.screenshot({
+          path: `e2e/screenshots/${name}-${project.name}-${stage}.png`,
+          fullPage: true,
+        });
+      };
+      await page.goto(`/#game=${gameCode}`);
+      await expect(page.getByText('Shared game')).toBeVisible();
+      await screenshot('13-invitation');
+      await press(button('Start game'));
+      for (const next of ['Next card', 'See final score']) {
+        await press(button('Lock in bid'));
+        await press(button('Give up'));
+        await press(button('Yes, give up'));
+        await press(button(next));
+      }
+      await expect(button('Share this game')).toBeVisible();
+      await screenshot('14-final-score');
     });
 
     test('opens a shared puzzle', async ({ page }, { project }) => {

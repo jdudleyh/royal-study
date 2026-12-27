@@ -4,14 +4,16 @@ import { addGame, addRound, loadStats, saveStats } from './stats';
 
 /**
  * Counts rounds and games as they end. Reopening a finished round counts nothing, and
- * nor do shared puzzles, which can be repeated.
+ * nor do shared puzzles and games, which can be repeated.
  */
-export function useStatsRecorder({ phase, history, settings: { level, puzzle } }: GameState): void {
+export function useStatsRecorder({ phase, history, settings }: GameState): void {
+  const { level } = settings;
+  const isShared = settings.puzzle !== null || settings.cards !== null;
   const countedRounds = useRef(history.length);
   const countedGame = useRef(phase === 'gameOver');
 
   useEffect(() => {
-    if (puzzle) return;
+    if (isShared) return;
     const newRounds = history.slice(countedRounds.current);
     const gameEnded = phase === 'gameOver' && !countedGame.current;
     if (newRounds.length === 0 && !gameEnded) return;
@@ -22,5 +24,5 @@ export function useStatsRecorder({ phase, history, settings: { level, puzzle } }
     for (const round of newRounds) stats = addRound(stats, level, round);
     if (gameEnded) stats = addGame(stats, level);
     saveStats(stats);
-  }, [phase, history, level, puzzle]);
+  }, [phase, history, level, isShared]);
 }

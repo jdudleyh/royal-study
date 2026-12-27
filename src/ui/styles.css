@@ -489,6 +489,10 @@ button.danger {
   flex: none;
 }
 
+.page .share-link {
+  width: 100%;
+}
+
 .share-link {
   width: 45%;
   min-height: var(--tap);

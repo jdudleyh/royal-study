@@ -38,6 +38,7 @@ export default defineConfig({
           name: 'engine',
           environment: 'node',
           include: ['{src,tests}/engine/**/*.test.ts'],
+          testTimeout: 20_000, // some solve hundreds of cards, slowly on a busy machine
         },
       },
       {

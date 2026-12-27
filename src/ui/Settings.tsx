@@ -60,7 +60,7 @@ type Props = Readonly<{
   prefs: Prefs;
   saved: SavedGame | null;
   savedDuel: SavedDuel | null;
-  /** The page was opened with a puzzle link that can't be read. */
+  /** The page was opened with a link that can't be read. */
   brokenLink: boolean;
   onResume: (saved: SavedGame) => void;
   onResumeDuel: (saved: SavedDuel) => void;
@@ -106,7 +106,7 @@ export function Settings(props: Props) {
         How to play
       </button>
       {brokenLink && (
-        <p role="alert">That puzzle link doesn’t work. Part of it may be missing.</p>
+        <p role="alert">That link doesn’t work. Part of it may be missing.</p>
       )}
       <UpdatePrompt />
       {saved && (

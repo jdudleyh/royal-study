@@ -1,7 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_SETTINGS, createGame } from '../../src/engine/game';
-import { encodePuzzle } from '../../src/engine/serialize';
+import { decodeGame, encodeGame, encodePuzzle } from '../../src/engine/serialize';
 import { solve } from '../../src/engine/solver';
 import { App } from '../../src/ui/App';
 import { squareName } from '../../src/ui/notation';
@@ -116,4 +116,88 @@ test('a broken link says so and goes away once a game starts', () => {
   expect(screen.getByRole('alert').textContent).toMatch(/link doesn’t work/);
   startNormalGame(5);
   expect(window.location.hash).toBe('');
+});
+
+describe('a shared game', () => {
+  const second = createGame(DEFAULT_SETTINGS, 9);
+  const cards = [puzzle, { from: second.board, target: second.round.target }];
+  const link = (studyTimerSeconds: number | null = null) =>
+    `#game=${encodeGame({ level: 1, mode: 'challenge', studyTimerSeconds, cards })}`;
+  const boardLabels = () =>
+    within(screen.getByRole('group', { name: 'Board' }))
+      .getAllByRole('button')
+      .map((square) => square.getAttribute('aria-label'));
+
+  test('is offered on the final score, with every card played', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('radio', { name: '5' }));
+    startNormalGame(5);
+    for (let card = 1; card <= 5; card++) {
+      giveUp();
+      press(card < 5 ? 'Next card' : 'See final score');
+    }
+    await act(async () => press('Share this game'));
+    const [[url]] = writeText.mock.calls as unknown as [[string]];
+    expect(url.startsWith(`${window.location.origin}/#game=`)).toBe(true);
+    const shared = decodeGame(url.split('#game=')[1]!);
+    expect(shared?.cards).toHaveLength(5);
+    expect(shared?.cards[0]).toEqual(puzzle);
+  });
+
+  test('starts from an invitation and leaves stats and the seed out', () => {
+    openLink(link());
+    expect(stat('Cards')).toBe('2');
+    expect(stat('Mode')).toBe('Challenge');
+    press('Start game');
+    expect(stat('Card')).toBe('1/2');
+    giveUp();
+    press('Next card');
+    const { board } = second;
+    expect(boardLabels()[board.K]).toBe(`${squareName(board.K)}, king`);
+    expect(boardLabels()[board.N]).toBe(`${squareName(board.N)}, knight`);
+    giveUp();
+    press('See final score');
+    expect(screen.getByText('from 2 cards')).toBeTruthy();
+    expect(screen.queryByText('Seed')).toBeNull();
+    press('New game');
+    expect(window.location.hash).toBe('');
+    expect(loadStats().all.rounds).toBe(0);
+  });
+
+  test('the study timer waits for Start', () => {
+    openLink(link(30));
+    expect(stat('Study timer')).toBe('30 s');
+    expect(screen.queryByText('Time')).toBeNull();
+    press('Start game');
+    expect(stat('Time')).toBe('0:30');
+  });
+
+  test('continues after a reload or after leaving, and keeps your own game', () => {
+    render(<App />);
+    startNormalGame(77);
+    cleanup();
+    openLink(link());
+    press('Start game');
+    giveUp();
+    press('Next card');
+    cleanup();
+    render(<App />);
+    expect(stat('Card')).toBe('2/2');
+    press('Menu');
+    press(/^Leave/);
+    expect(screen.getByRole('button', { name: /Resume game/ })).toBeTruthy();
+    cleanup();
+    openLink(link());
+    expect(stat('Card')).toBe('2/2');
+  });
+
+  test('can be declined, and a broken link says so', () => {
+    openLink(link());
+    press('Not now');
+    expect(screen.getByRole('radio', { name: 'Solo' })).toBeTruthy();
+    expect(window.location.hash).toBe('');
+    cleanup();
+    openLink(link().slice(0, -3));
+    expect(screen.getByRole('alert').textContent).toMatch(/link doesn’t work/);
+  });
 });

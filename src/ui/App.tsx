@@ -4,31 +4,36 @@ import { createGame } from '../engine/game';
 import { Duel } from './Duel';
 import { Game } from './Game';
 import { GuideOffer } from './GuideOffer';
+import { Invitation } from './Invitation';
+import { clearLink, openLink } from './links';
+import type { OpenedLink } from './links';
 import { isNewcomer, loadDuel, loadGame, loadPrefs, savePrefs } from './persistence';
 import type { Prefs, SavedDuel, SavedGame } from './persistence';
-import { clearPuzzleLink, openPuzzleLink } from './puzzleLink';
 import { Settings } from './Settings';
 import { studyDeadline } from './studyDeadline';
 
 type Playing = Readonly<{ game: SavedGame } | { duel: SavedDuel }> | null;
 
+const gameIn = (link: OpenedLink): Playing =>
+  typeof link === 'object' && 'game' in link ? { game: link.game } : null;
+
 export function App() {
   const [prefs, setPrefs] = useState(loadPrefs);
   const [saved, setSaved] = useState(loadGame);
   const [savedDuel, setSavedDuel] = useState(loadDuel);
-  const [link, setLink] = useState(() => openPuzzleLink(prefs.settings.mode));
-  const [playing, setPlaying] = useState<Playing>(typeof link === 'object' ? { game: link } : null);
+  const [link, setLink] = useState(() => openLink(prefs.settings.mode));
+  const [playing, setPlaying] = useState<Playing>(() => gameIn(link));
   const [offerGuide, setOfferGuide] = useState(isNewcomer);
   /** Remounts the game when a link is opened during another one. */
   const [linksOpened, setLinksOpened] = useState(0);
 
   useEffect(() => {
     function onHashChange() {
-      const opened = openPuzzleLink(prefs.settings.mode);
+      const opened = openLink(prefs.settings.mode);
       if (opened === 'none') return;
       setLink(opened);
       setOfferGuide(isNewcomer());
-      setPlaying(typeof opened === 'object' ? { game: opened } : null);
+      setPlaying(gameIn(opened));
       setSaved(loadGame()); // a game or match this interrupts can be resumed
       setSavedDuel(loadDuel());
       setLinksOpened((count) => count + 1);
@@ -37,9 +42,13 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [prefs]);
 
-  function play(next: Playing) {
-    clearPuzzleLink();
+  function closeLink() {
+    clearLink();
     setLink('none');
+  }
+
+  function play(next: Playing) {
+    closeLink();
     setPlaying(next);
   }
 
@@ -57,8 +66,9 @@ export function App() {
   }
 
   function leaveGame(game: SavedGame) {
-    clearPuzzleLink();
-    if (!game.state.settings.puzzle) setSaved(game.state.phase === 'gameOver' ? null : game);
+    closeLink();
+    const { puzzle, cards } = game.state.settings;
+    if (!puzzle && !cards) setSaved(game.state.phase === 'gameOver' ? null : game);
     setPlaying(null);
   }
 
@@ -76,7 +86,7 @@ export function App() {
           haptics={prefs.haptics}
           onLeave={leaveGame}
         />
-        {offerGuide && typeof link === 'object' && (
+        {offerGuide && playing.game.state.settings.puzzle && (
           <GuideOffer onClose={() => setOfferGuide(false)} />
         )}
       </>
@@ -84,6 +94,21 @@ export function App() {
   }
   if (playing) {
     return <Duel initial={playing.duel} haptics={prefs.haptics} onLeave={leaveDuel} />;
+  }
+  if (typeof link === 'object' && 'invitation' in link) {
+    const { invitation } = link;
+    return (
+      <Invitation
+        settings={invitation}
+        onStart={() =>
+          // The link stays in the address bar, so a reload continues the game.
+          setPlaying({
+            game: { state: createGame(invitation, 0), deadline: studyDeadline(invitation) },
+          })
+        }
+        onDecline={closeLink}
+      />
+    );
   }
   return (
     <Settings
