@@ -1,4 +1,4 @@
-import { encodePuzzle } from '../engine/serialize';
+import type { DuelAction, DuelSettings } from '../engine/duel';
 import type { Action, GameState, Settings } from '../engine/types';
 
 const REPORTS_KEY = 'royal-study/bug-reports';
@@ -14,8 +14,8 @@ export type BugReport = Readonly<{
   card: number;
   movesUsed: number;
   optimal: number;
-  settings: Settings;
-  actionLog: readonly Action[];
+  settings: Settings | DuelSettings;
+  actionLog: readonly Action[] | readonly DuelAction[];
 }>;
 
 const reportedNow = new Set<string>();
@@ -35,21 +35,14 @@ export function loadBugReports(): readonly BugReport[] {
 }
 
 /** Saves the finished round on this device, and in the project when played from the dev server. */
-export function reportBug(state: GameState): void {
-  const { seed, settings, history, actionLog, round } = state;
-  if (!round.result) return;
-  const card = history.length;
-  const { level, puzzle } = settings;
-  const source = puzzle ? `puzzle${encodePuzzle(level, puzzle)}` : `${seed}-L${level}`;
-  const id = `${source}-card${card}-${actionLog.length}`;
+export function reportBug({ source, ...bug }: { source: string } & Omit<BugReport, 'id' | 'time'>): void {
+  const id = `${source}-card${bug.card}-${bug.actionLog.length}`;
   const saved = loadBugReports();
   // Reopening a finished round must not report it again.
   if (reportedNow.has(id) || saved.some((report) => report.id === id)) return;
   reportedNow.add(id);
 
-  const { movesUsed, optimal } = round.result;
-  const time = new Date().toISOString();
-  const report: BugReport = { id, time, seed, card, movesUsed, optimal, settings, actionLog };
+  const report: BugReport = { id, time: new Date().toISOString(), ...bug };
   try {
     localStorage.setItem(REPORTS_KEY, JSON.stringify([...saved, report]));
   } catch {

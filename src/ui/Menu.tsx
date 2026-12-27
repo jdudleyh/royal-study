@@ -1,28 +1,25 @@
-import type { GameState } from '../engine/types';
 import { ThemeChoice } from './ThemeChoice';
 
-type Props = Readonly<{ state: GameState; onClose: () => void; onLeave: () => void }>;
+type Props = Readonly<{
+  title: string;
+  facts: readonly (readonly [label: string, value: string | number])[];
+  leaveLabel: string;
+  onClose: () => void;
+  onLeave: () => void;
+}>;
 
-export function Menu({ state: { settings, seed }, onClose, onLeave }: Props) {
+export function Menu({ title, facts, leaveLabel, onClose, onLeave }: Props) {
   return (
     <div className="overlay">
       <section className="menu" role="dialog" aria-modal="true" aria-label="Menu">
-        <h2>{settings.puzzle ? 'Shared puzzle' : 'This game'}</h2>
+        <h2>{title}</h2>
         <dl className="totals">
-          <div>
-            <dt>Level</dt>
-            <dd>{settings.level}</dd>
-          </div>
-          <div>
-            <dt>Mode</dt>
-            <dd>{settings.mode === 'practice' ? 'Practice' : 'Challenge'}</dd>
-          </div>
-          {!settings.puzzle && (
-            <div>
-              <dt>Seed</dt>
-              <dd>{seed}</dd>
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
-          )}
+          ))}
         </dl>
         <ThemeChoice />
         <p className="shortcuts">
@@ -33,7 +30,7 @@ export function Menu({ state: { settings, seed }, onClose, onLeave }: Props) {
           Back to the board
         </button>
         <button type="button" onClick={onLeave}>
-          {settings.puzzle ? 'Leave puzzle' : 'Leave (game stays saved)'}
+          {leaveLabel}
         </button>
       </section>
     </div>

@@ -1,0 +1,59 @@
+import type { ReactNode } from 'react';
+import type { Level, Puzzle } from '../engine/types';
+import { ShareButton } from './ShareButton';
+
+type Props = Readonly<{
+  won: boolean;
+  title: string;
+  /** Explains the title. */
+  children: ReactNode;
+  movesUsed: number;
+  bid: number | null;
+  optimal: number;
+  level: Level;
+  puzzle: Puzzle;
+  nextLabel: string;
+  onShowSolution: () => void;
+  onNext: () => void;
+}>;
+
+/** How a round ended; slides over the board. */
+export function ResultSheet(props: Props) {
+  return (
+    <section className={props.won ? 'result won' : 'result'} aria-label="Round result">
+      <header>
+        <div role="status">
+          <h2>{props.title}</h2>
+          {props.children}
+        </div>
+        <ShareButton level={props.level} puzzle={props.puzzle} />
+      </header>
+      <dl>
+        <div>
+          <dt>Moves</dt>
+          <dd>{props.movesUsed}</dd>
+        </div>
+        <div>
+          <dt>Bid</dt>
+          <dd>{props.bid ?? '–'}</dd>
+        </div>
+        <div>
+          <dt>Optimal</dt>
+          <dd>{props.optimal}</dd>
+        </div>
+      </dl>
+      <div className="result-buttons">
+        <button type="button" onClick={props.onShowSolution}>
+          Show solution
+        </button>
+        <button type="button" className="primary" autoFocus onClick={props.onNext}>
+          {props.nextLabel}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function SolverBugBadge() {
+  return <p className="badge">You beat the “optimal” count! That is a bug, and it was logged.</p>;
+}

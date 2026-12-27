@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { PIECES } from '../engine/board';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { applyAction, isGameDecided } from '../engine/game';
-import { legalMoves } from '../engine/moves';
-import { solutionFrames } from '../engine/solutionFrames';
-import type { Action, GameState, Piece, Square, TransformOp } from '../engine/types';
+import { encodePuzzle } from '../engine/serialize';
+import type { Action, GameState, TransformOp } from '../engine/types';
 import { BidPanel } from './BidPanel';
 import { beatsOptimal, reportBug } from './bugReports';
 import { Board } from './Board';
@@ -19,6 +17,8 @@ import { ReplayControls } from './ReplayControls';
 import { RoundResult } from './RoundResult';
 import { TargetCard } from './TargetCard';
 import { studyDeadline } from './studyDeadline';
+import { usePieceSelection } from './usePieceSelection';
+import { useSolutionReplay } from './useSolutionReplay';
 import { useStatsRecorder } from './useStatsRecorder';
 import { useStudyTimer } from './useStudyTimer';
 
@@ -35,33 +35,34 @@ type Props = Readonly<{ initial: SavedGame; haptics: boolean; onLeave: (game: Sa
 export function Game({ initial, haptics, onLeave }: Props) {
   const [state, dispatch] = useReducer(reduceGame, initial.state);
   const [deadline, setDeadline] = useState(initial.deadline);
-  const [selected, setSelected] = useState<Piece | null>(null);
   const [bid, setBid] = useState(STARTING_BID);
   const [menuOpen, setMenuOpen] = useState(false);
-  /** Step of the solution being shown, or null when it isn't open. */
-  const [replayStep, setReplayStep] = useState<number | null>(null);
 
   const { phase, board, round, settings } = state;
   const studying = phase === 'studying';
   const executing = phase === 'executing';
 
-  // The solution must never be available before the round is over.
-  const canReplay = phase === 'roundOver' && replayStep !== null;
-  const frames = useMemo(
-    () => (canReplay ? solutionFrames(round.startBoard, round.target, settings.level) : null),
-    [canReplay, round.startBoard, round.target, settings.level],
+  const pieces = usePieceSelection(board, executing, (piece, to) =>
+    dispatch({ type: 'move', piece, to }),
   );
-  const frame = frames?.[replayStep ?? 0];
-
-  function goToStep(step: number) {
-    if (frames) setReplayStep(Math.min(Math.max(step, 0), frames.length - 1));
-  }
+  const replay = useSolutionReplay(
+    phase === 'roundOver',
+    round.startBoard,
+    round.target,
+    settings.level,
+  );
 
   useEffect(() => saveGame({ state, deadline }), [state, deadline]);
   useStatsRecorder(state);
 
   useEffect(() => {
-    if (phase === 'roundOver' && beatsOptimal(state)) reportBug(state);
+    if (phase !== 'roundOver' || !beatsOptimal(state) || !state.round.result) return;
+    const { seed, actionLog, history, round, settings } = state;
+    const { movesUsed, optimal } = state.round.result;
+    const { level } = settings;
+    const puzzle = { from: round.startBoard, target: round.target };
+    const source = settings.puzzle ? `puzzle${encodePuzzle(level, puzzle)}` : `${seed}-L${level}`;
+    reportBug({ source, seed, card: history.length, movesUsed, optimal, settings, actionLog });
   }, [phase, state]);
 
   const onExpire = useCallback(() => dispatch({ type: 'timeout' }), []);
@@ -77,34 +78,13 @@ export function Game({ initial, haptics, onLeave }: Props) {
     else if (state.actionLog.at(-1)?.type === 'move') vibrate(15);
   }, [actionCount, haptics, phase, state.actionLog]);
 
-  const destinations =
-    executing && selected
-      ? legalMoves(board).flatMap((move) => (move.piece === selected ? [move.to] : []))
-      : [];
-
-  function move(piece: Piece, to: Square) {
-    if (to === board[piece]) return; // dropped where it started; stays selected
-    dispatch({ type: 'move', piece, to });
-    setSelected(null);
-  }
-
-  function tapSquare(square: Square) {
-    if (!executing) return;
-    if (selected && destinations.includes(square)) {
-      move(selected, square);
-      return;
-    }
-    const piece = PIECES.find((candidate) => board[candidate] === square);
-    setSelected(piece && piece !== selected ? piece : null);
-  }
-
   function transform(op: TransformOp) {
     dispatch({ type: 'transform', op });
   }
 
   function undo() {
     dispatch({ type: 'undo' });
-    setSelected(null);
+    pieces.clear();
   }
 
   function lockInBid() {
@@ -113,7 +93,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
 
   function giveUp() {
     dispatch({ type: 'giveUp' });
-    setSelected(null);
+    pieces.clear();
   }
 
   function leave() {
@@ -129,8 +109,8 @@ export function Game({ initial, haptics, onLeave }: Props) {
     dispatch({ type: 'nextRound' });
     setDeadline(studyDeadline(settings));
     setBid(STARTING_BID);
-    setSelected(null);
-    setReplayStep(null);
+    pieces.clear();
+    replay.close();
   }
 
   useEffect(() => {
@@ -140,15 +120,10 @@ export function Game({ initial, haptics, onLeave }: Props) {
         if (event.key === 'Escape') setMenuOpen(false);
         return;
       }
-      if (replayStep !== null) {
-        if (event.key === 'ArrowRight') goToStep(replayStep + 1);
-        else if (event.key === 'ArrowLeft') goToStep(replayStep - 1);
-        else if (event.key === 'Escape') setReplayStep(null);
-        return;
-      }
+      if (replay.handleKey(event.key)) return;
       switch (event.key.toLowerCase()) {
         case 'escape':
-          setSelected(null);
+          pieces.clear();
           break;
         case 'r':
           transform(event.shiftKey ? 'rotCCW' : 'rotCW');
@@ -182,7 +157,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
 
   let actions = null;
   if (studying) {
-    actions = <BidPanel value={bid} onChange={setBid} onConfirm={lockInBid} />;
+    actions = <BidPanel value={bid} label="Lock in bid" onChange={setBid} onConfirm={lockInBid} />;
   } else if (executing) {
     actions = (
       <PlayActions
@@ -192,13 +167,13 @@ export function Game({ initial, haptics, onLeave }: Props) {
         onGiveUp={giveUp}
       />
     );
-  } else if (frames && replayStep !== null) {
+  } else if (replay.frames) {
     actions = (
       <ReplayControls
-        frames={frames}
-        index={replayStep}
-        onGo={goToStep}
-        onClose={() => setReplayStep(null)}
+        frames={replay.frames}
+        index={replay.index}
+        onGo={replay.go}
+        onClose={replay.close}
       />
     );
   } else if (round.result) {
@@ -210,12 +185,13 @@ export function Game({ initial, haptics, onLeave }: Props) {
         isPuzzle={settings.puzzle !== null}
         isLast={isGameDecided(state)}
         isSolverBug={beatsOptimal(state)}
-        onShowSolution={() => setReplayStep(0)}
+        onShowSolution={replay.open}
         onNext={nextRound}
       />
     );
   }
 
+  const { frame } = replay;
   return (
     <>
       <GameLayout
@@ -233,16 +209,28 @@ export function Game({ initial, haptics, onLeave }: Props) {
           <Board
             position={frame?.board ?? board}
             active={executing}
-            selected={frame?.step?.type === 'move' ? frame.step.move.piece : selected}
-            destinations={destinations}
-            onTap={tapSquare}
-            onSelect={setSelected}
-            onDrop={move}
+            selected={frame?.step?.type === 'move' ? frame.step.move.piece : pieces.selected}
+            destinations={pieces.destinations}
+            onTap={pieces.tap}
+            onSelect={pieces.select}
+            onDrop={pieces.drop}
           />
         }
         actions={actions}
       />
-      {menuOpen && <Menu state={state} onClose={() => setMenuOpen(false)} onLeave={leave} />}
+      {menuOpen && (
+        <Menu
+          title={settings.puzzle ? 'Shared puzzle' : 'This game'}
+          facts={[
+            ['Level', settings.level],
+            ['Mode', settings.mode === 'practice' ? 'Practice' : 'Challenge'],
+            ...(settings.puzzle ? [] : [['Seed', state.seed] as const]),
+          ]}
+          leaveLabel={settings.puzzle ? 'Leave puzzle' : 'Leave (game stays saved)'}
+          onClose={() => setMenuOpen(false)}
+          onLeave={leave}
+        />
+      )}
     </>
   );
 }

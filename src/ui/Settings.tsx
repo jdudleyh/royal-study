@@ -5,13 +5,25 @@ import type { Difficulty, Level, Mode, Settings as GameSettings } from '../engin
 import { loadBugReports } from './bugReports';
 import { Choices } from './Choices';
 import type { Choice } from './Choices';
-import type { Prefs, SavedGame } from './persistence';
+import type { Opponent, Prefs, SavedDuel, SavedGame } from './persistence';
 import { canVibrate } from './platform';
+import { SKILL_NAMES } from './skills';
 import { loadStats } from './stats';
 import { StatsTable } from './StatsTable';
 import { ThemeChoice } from './ThemeChoice';
 import { UpdatePrompt } from './UpdatePrompt';
 
+const OPPONENTS: readonly Choice<Opponent>[] = [
+  { value: 'none', label: 'Solo' },
+  { value: 'novice', label: SKILL_NAMES.novice },
+  { value: 'club', label: SKILL_NAMES.club },
+  { value: 'master', label: SKILL_NAMES.master },
+];
+const ANSWER_TIMES: readonly Choice<number>[] = [
+  { value: 30, label: '30 s' },
+  { value: 60, label: '60 s' },
+  { value: 120, label: '2 min' },
+];
 const LEVELS: readonly Choice<Level>[] = [
   { value: 1, label: '1: Moves only' },
   { value: 2, label: '2: Rotate card' },
@@ -46,33 +58,48 @@ function randomSeed(): string {
 type Props = Readonly<{
   prefs: Prefs;
   saved: SavedGame | null;
+  savedDuel: SavedDuel | null;
   /** The page was opened with a puzzle link that can't be read. */
   brokenLink: boolean;
   onResume: (saved: SavedGame) => void;
+  onResumeDuel: (saved: SavedDuel) => void;
   onStart: (prefs: Prefs, seed: number) => void;
 }>;
 
-export function Settings({ prefs, saved, brokenLink, onResume, onStart }: Props) {
+export function Settings(props: Props) {
+  const { prefs, saved, savedDuel, brokenLink, onResume, onResumeDuel, onStart } = props;
+  const [opponent, setOpponent] = useState(prefs.opponent);
+  const [answerSeconds, setAnswerSeconds] = useState(prefs.answerSeconds);
   const [settings, setSettings] = useState(prefs.settings);
   const [haptics, setHaptics] = useState(prefs.haptics);
   const [seed, setSeed] = useState(randomSeed);
   const [bugReports] = useState(loadBugReports);
   const [stats] = useState(loadStats);
 
+  const isSolo = opponent === 'none';
+  const isReplacing = (isSolo ? saved : savedDuel) !== null;
+
   const update = (change: Partial<GameSettings>) => setSettings({ ...settings, ...change });
 
   function start(event: FormEvent) {
     event.preventDefault();
-    if (seed !== '') onStart({ settings, haptics }, Number(seed));
+    if (seed !== '') onStart({ settings, haptics, opponent, answerSeconds }, Number(seed));
   }
 
   return (
     <main className="page">
       <h1>Royal Study</h1>
-      <p>
-        Study the card, bid how many moves you need, then match it. To score, keep to your bid,
-        and bid no more than {MAX_BID_ABOVE_OPTIMAL} above the fewest moves possible.
-      </p>
+      {isSolo ? (
+        <p>
+          Study the card, bid how many moves you need, then match it. To score, keep to your bid,
+          and bid no more than {MAX_BID_ABOVE_OPTIMAL} above the fewest moves possible.
+        </p>
+      ) : (
+        <p>
+          Be the first to call how many moves you need. The other player can challenge with a lower
+          number. Whoever has the bid must keep it, or the point goes to the other.
+        </p>
+      )}
       {brokenLink && (
         <p role="alert">That puzzle link doesn’t work. Part of it may be missing.</p>
       )}
@@ -85,7 +112,21 @@ export function Settings({ prefs, saved, brokenLink, onResume, onStart }: Props)
           </span>
         </button>
       )}
+      {savedDuel && (
+        <button type="button" className="resume" onClick={() => onResumeDuel(savedDuel)}>
+          <strong>Resume match</strong>
+          <span>
+            {SKILL_NAMES[savedDuel.skill]}, {savedDuel.state.scores.join('–')}
+          </span>
+        </button>
+      )}
       <form onSubmit={start}>
+        <Choices
+          legend="Play solo or against the computer"
+          choices={OPPONENTS}
+          value={opponent}
+          onChange={setOpponent}
+        />
         <Choices
           legend="Level"
           choices={LEVELS}
@@ -98,24 +139,35 @@ export function Settings({ prefs, saved, brokenLink, onResume, onStart }: Props)
           value={settings.difficulty}
           onChange={(difficulty) => update({ difficulty })}
         />
-        <Choices
-          legend="Mode"
-          choices={MODES}
-          value={settings.mode}
-          onChange={(mode) => update({ mode })}
-        />
-        <Choices
-          legend="Study timer"
-          choices={TIMERS}
-          value={settings.studyTimerSeconds}
-          onChange={(studyTimerSeconds) => update({ studyTimerSeconds })}
-        />
-        <Choices
-          legend={`Cards (ends early at ${settings.targetPoints} points)`}
-          choices={LENGTHS}
-          value={settings.maxCards}
-          onChange={(maxCards) => update({ maxCards })}
-        />
+        {isSolo ? (
+          <>
+            <Choices
+              legend="Mode"
+              choices={MODES}
+              value={settings.mode}
+              onChange={(mode) => update({ mode })}
+            />
+            <Choices
+              legend="Study timer"
+              choices={TIMERS}
+              value={settings.studyTimerSeconds}
+              onChange={(studyTimerSeconds) => update({ studyTimerSeconds })}
+            />
+            <Choices
+              legend={`Cards (ends early at ${settings.targetPoints} points)`}
+              choices={LENGTHS}
+              value={settings.maxCards}
+              onChange={(maxCards) => update({ maxCards })}
+            />
+          </>
+        ) : (
+          <Choices
+            legend="Your time to answer a call"
+            choices={ANSWER_TIMES}
+            value={answerSeconds}
+            onChange={setAnswerSeconds}
+          />
+        )}
         <ThemeChoice />
         {canVibrate && (
           <label className="toggle">
@@ -144,7 +196,7 @@ export function Settings({ prefs, saved, brokenLink, onResume, onStart }: Props)
           </div>
         </div>
         <button type="submit" className="primary" disabled={seed === ''}>
-          {saved ? 'Start new game' : 'Start game'}
+          {`Start ${isReplacing ? 'new ' : ''}${isSolo ? 'game' : 'match'}`}
         </button>
       </form>
       <StatsTable stats={stats} />

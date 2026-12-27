@@ -6,7 +6,17 @@ type Props = Readonly<{
   onMenu: () => void;
 }>;
 
-function formatTime(seconds: number): string {
+export function MenuButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="icon-button" aria-label="Menu" onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </svg>
+    </button>
+  );
+}
+
+export function formatTime(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
@@ -50,11 +60,7 @@ export function HUD({ state, secondsLeft, onMenu }: Props) {
           </div>
         )}
       </dl>
-      <button type="button" className="icon-button" aria-label="Menu" onClick={onMenu}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </button>
+      <MenuButton onClick={onMenu} />
     </header>
   );
 }

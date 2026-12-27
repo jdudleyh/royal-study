@@ -1,3 +1,6 @@
+import type { Skill } from '../engine/computer';
+import { replayDuel } from '../engine/duel';
+import type { DuelAction, DuelSettings, DuelState } from '../engine/duel';
 import { DEFAULT_SETTINGS, replay, settingsProblem } from '../engine/game';
 import { encodePuzzle } from '../engine/serialize';
 import type { Action, GameState, Settings } from '../engine/types';
@@ -5,6 +8,7 @@ import type { Action, GameState, Settings } from '../engine/types';
 const GAME_KEY = 'royal-study/game';
 /** Kept apart, so opening a shared puzzle never replaces a game in progress. */
 const PUZZLE_KEY = 'royal-study/puzzle';
+const DUEL_KEY = 'royal-study/duel';
 const PREFS_KEY = 'royal-study/prefs';
 
 export type SavedGame = Readonly<{
@@ -13,9 +17,31 @@ export type SavedGame = Readonly<{
   deadline: number | null;
 }>;
 
-export type Prefs = Readonly<{ settings: Settings; haptics: boolean }>;
+export type SavedDuel = Readonly<{
+  state: DuelState;
+  skill: Skill;
+  /** Wall-clock time (ms) at which your time to answer runs out, or null. */
+  deadline: number | null;
+}>;
 
-const DEFAULT_PREFS: Prefs = { settings: DEFAULT_SETTINGS, haptics: true };
+export type Opponent = 'none' | Skill;
+
+export type Prefs = Readonly<{
+  settings: Settings;
+  haptics: boolean;
+  opponent: Opponent;
+  answerSeconds: number;
+}>;
+
+const DEFAULT_PREFS: Prefs = {
+  settings: DEFAULT_SETTINGS,
+  haptics: true,
+  opponent: 'none',
+  answerSeconds: 60,
+};
+
+const isSkill = (value: unknown): value is Skill =>
+  value === 'novice' || value === 'club' || value === 'master';
 
 // Storage can be missing, full or blocked. The game must work without it.
 function read(key: string): Record<string, unknown> | null {
@@ -86,6 +112,22 @@ export function forgetPuzzleGame(): void {
   remove(PUZZLE_KEY);
 }
 
+export function saveDuel({ state, skill, deadline }: SavedDuel): void {
+  const { settings, seed, actionLog } = state;
+  if (state.phase === 'gameOver') remove(DUEL_KEY);
+  else write(DUEL_KEY, { settings, seed, actionLog, skill, deadline });
+}
+
+/** The unfinished match against the computer, or null if there is none the engine accepts. */
+export function loadDuel(): SavedDuel | null {
+  const saved = read(DUEL_KEY);
+  if (!saved || !isSkill(saved.skill)) return null;
+  const { settings, seed, actionLog, skill, deadline } = saved;
+  const result = replayDuel(settings as DuelSettings, seed as number, actionLog as DuelAction[]);
+  if (!result.ok || result.state.phase === 'gameOver') return null;
+  return { state: result.state, skill, deadline: typeof deadline === 'number' ? deadline : null };
+}
+
 export function savePrefs(prefs: Prefs): void {
   write(PREFS_KEY, prefs);
 }
@@ -97,5 +139,10 @@ export function loadPrefs(): Prefs {
   return {
     settings: settingsProblem(settings) === null ? settings : DEFAULT_PREFS.settings,
     haptics: saved.haptics !== false,
+    opponent: isSkill(saved.opponent) ? saved.opponent : 'none',
+    answerSeconds:
+      typeof saved.answerSeconds === 'number' && saved.answerSeconds > 0
+        ? saved.answerSeconds
+        : DEFAULT_PREFS.answerSeconds,
   };
 }

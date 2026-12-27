@@ -118,6 +118,20 @@ target. Only the very first card of a game is used to *set up* the board.
 5. Optional execution time limit agreed beforehand.
 6. First to 6 points wins.
 
+**[HOUSE]** details for matches:
+- The time to answer a call is 60 s by default (30 s or 2 min as options). The other
+  player may also pass at once. There is no time limit before the first call, and none
+  for executing.
+- The round ends as soon as the bid can't be kept, or the executing player gives up.
+- Moves are final: there is no undo, as in Challenge mode.
+- The next card starts from where the pieces stand, whoever moved them.
+- Solo's limit on high bids (above) doesn't apply; the challenge takes its place.
+
+**[HOUSE]** The computer always solves its cards in the fewest moves, but bids:
+- *Novice:* 2–4 above optimal, slowly, and sometimes misses a narrow chance to challenge.
+- *Club:* 0–2 above optimal; challenges whenever its own number is lower than the call.
+- *Master:* the optimal count, quickly; challenges every call above it.
+
 ### Bonus challenge (any level, later)
 Draw two target cards; the bid covers solving both in sequence. The executing player
 chooses which card to solve first. A transform applies to only one of the two cards.

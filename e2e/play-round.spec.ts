@@ -76,6 +76,7 @@ function layoutProblems(page: Page): Promise<string[]> {
         if (box.width < minTarget - slack || box.height < minTarget - slack) {
           problems.push(`too small to tap: ${describe(button)}`);
         }
+        if (button.scrollWidth > button.clientWidth) problems.push(`clipped: ${describe(button)}`);
       }
       const controls = buttons.filter((button) => !button.closest('.board'));
       controls.forEach((first, index) => {
@@ -158,6 +159,35 @@ for (const { name, width, height, touch } of VIEWPORTS) {
         path: `e2e/screenshots/${name}-${project.name}-5-start.png`,
         fullPage: true,
       });
+    });
+
+    test('plays against the computer', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      const button = (label: string) => page.getByRole('button', { name: label, exact: true });
+      const boardBox = () => page.getByRole('group', { name: 'Board' }).boundingBox();
+      const screenshot = async (stage: string) => {
+        await page.waitForFunction(() => document.getAnimations().length === 0);
+        expect(await layoutProblems(page)).toEqual([]);
+        await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-${stage}.png` });
+      };
+      await page.clock.install();
+      await page.goto('/');
+      await page.getByRole('radio', { name: /^3:/ }).check();
+      await page.getByRole('radio', { name: 'Novice' }).check();
+      await page.getByRole('textbox').fill(String(SEED));
+      await press(button('Start match'));
+      const boardAtStart = await boardBox();
+      await page.clock.fastForward(150_000);
+      await expect(button('Challenge')).toBeVisible();
+      await screenshot('7-answer');
+      expect(await boardBox()).toEqual(boardAtStart);
+      await press(button('Pass'));
+      await expect(button('Skip')).toBeVisible();
+      await screenshot('8-watching');
+      await press(button('Skip'));
+      await expect(page.getByText('Computer’s point')).toBeVisible();
+      await screenshot('9-duel-result');
+      expect(await boardBox()).toEqual(boardAtStart);
     });
 
     test('opens a shared puzzle', async ({ page }, { project }) => {

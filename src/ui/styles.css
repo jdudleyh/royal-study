@@ -365,6 +365,29 @@ button.danger {
   font-size: 15px;
 }
 
+.answer {
+  gap: 8px;
+}
+
+.answer > button {
+  flex: 1 1 auto; /* share out the space by label length */
+  padding: 0 8px;
+}
+
+.computer-status {
+  align-items: center;
+}
+
+.computer-status p {
+  flex: 1;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.actions.computer-status > button {
+  flex: none;
+}
+
 .stepper {
   display: flex;
   align-items: center;

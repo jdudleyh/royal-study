@@ -1,6 +1,6 @@
 import { MAX_BID_ABOVE_OPTIMAL } from '../engine/game';
 import type { Level, Round, RoundResult as Result } from '../engine/types';
-import { ShareButton } from './ShareButton';
+import { ResultSheet, SolverBugBadge } from './ResultSheet';
 
 type Props = Readonly<{
   round: Round;
@@ -37,40 +37,21 @@ export function RoundResult(props: Props) {
   const puzzle = { from: round.startBoard, target: round.target };
   const nextLabel = isPuzzle ? 'Done' : isLast ? 'See final score' : 'Next card';
   return (
-    <section className={result.point ? 'result won' : 'result'} aria-label="Round result">
-      <header>
-        <div role="status">
-          <h2>{title}</h2>
-          <p>{detail}</p>
-          {result.perfectRead && <p className="badge">Perfect read: you bid the optimal count</p>}
-          {isSolverBug && (
-            <p className="badge">You beat the “optimal” count! That is a bug, and it was logged.</p>
-          )}
-        </div>
-        <ShareButton level={level} puzzle={puzzle} />
-      </header>
-      <dl>
-        <div>
-          <dt>Moves</dt>
-          <dd>{result.movesUsed}</dd>
-        </div>
-        <div>
-          <dt>Bid</dt>
-          <dd>{round.bid ?? '–'}</dd>
-        </div>
-        <div>
-          <dt>Optimal</dt>
-          <dd>{result.optimal}</dd>
-        </div>
-      </dl>
-      <div className="result-buttons">
-        <button type="button" onClick={onShowSolution}>
-          Show solution
-        </button>
-        <button type="button" className="primary" autoFocus onClick={onNext}>
-          {nextLabel}
-        </button>
-      </div>
-    </section>
+    <ResultSheet
+      won={result.point}
+      title={title}
+      movesUsed={result.movesUsed}
+      bid={round.bid}
+      optimal={result.optimal}
+      level={level}
+      puzzle={puzzle}
+      nextLabel={nextLabel}
+      onShowSolution={onShowSolution}
+      onNext={onNext}
+    >
+      <p>{detail}</p>
+      {result.perfectRead && <p className="badge">Perfect read: you bid the optimal count</p>}
+      {isSolverBug && <SolverBugBadge />}
+    </ResultSheet>
   );
 }
