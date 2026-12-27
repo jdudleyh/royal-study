@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { DEFAULT_SETTINGS } from '../../src/engine/game';
 import { DEFAULT_HIDDEN_SETTINGS, createHidden } from '../../src/engine/hiddenBids';
 import { solve } from '../../src/engine/solver';
 import { App } from '../../src/ui/App';
@@ -72,9 +73,36 @@ test('the card stays hidden between turns, and the first bid stays secret', () =
   expect(boards()).toBe(0);
   go('I’m ready');
   expect(boards()).toBe(2);
-  expect(stat('Time')).toBe('0:30');
+  expect(stat('Time')).toBe('0:40');
   expect(stat('Bid')).toBe('–');
   expect(screen.queryByText(new RegExp(`${cost + 3}|bid \\d|pass(ed)?$`))).toBeNull();
+});
+
+test.each([
+  ['Easy', '30 s', '0:30'],
+  ['Medium', '40 s', '0:40'],
+  ['Hard', '50 s', '0:50'],
+])('study time follows the difficulty: %s', (difficulty, label, time) => {
+  // Saved by an earlier version, when 30 s was the default for every difficulty.
+  const settings = { ...DEFAULT_SETTINGS, difficulty: 'any' };
+  localStorage.setItem('royal-study/prefs', JSON.stringify({ settings, studySeconds: 30 }));
+  render(<App />);
+  fireEvent.click(screen.getByRole('radio', { name: 'Two players' }));
+  fireEvent.click(screen.getByRole('radio', { name: difficulty }));
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: label }).checked).toBe(true);
+  press('Start match');
+  go('I’m ready');
+  expect(stat('Time')).toBe(time);
+});
+
+test('a longer study time is kept whatever the difficulty', () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('radio', { name: 'Two players' }));
+  fireEvent.click(screen.getByRole('radio', { name: '2 min' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Hard' }));
+  press('Start match');
+  go('I’m ready');
+  expect(stat('Time')).toBe('2:00');
 });
 
 test('the lower bid plays, wins the point, and that player goes on to the next card', () => {
@@ -132,7 +160,7 @@ test('the player who missed a result sees it first, with the moves, before the c
   press('Done');
   wait(60_000);
   go('I’m ready');
-  expect(stat('Time')).toBe('0:30');
+  expect(stat('Time')).toBe('0:40');
 });
 
 test('running out of time counts as a pass, even with the app closed', () => {
@@ -143,8 +171,8 @@ test('running out of time counts as a pass, even with the app closed', () => {
   vi.setSystemTime(Date.now() + 5000);
   render(<App />);
   press(/Resume two-player match/);
-  expect(stat('Time')).toBe('0:15');
-  wait(15_100);
+  expect(stat('Time')).toBe('0:25');
+  wait(25_100);
   expect(heading()).toBe('Time’s up');
   go(`Hand over to ${SECOND}`);
   go('I’m ready');

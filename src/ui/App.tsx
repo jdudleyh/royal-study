@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_DUEL_SETTINGS, createDuel } from '../engine/duel';
 import { createGame } from '../engine/game';
-import { DEFAULT_HIDDEN_SETTINGS, createHidden } from '../engine/hiddenBids';
+import { DEFAULT_HIDDEN_SETTINGS, STUDY_SECONDS, createHidden } from '../engine/hiddenBids';
 import { Duel } from './Duel';
 import { Game } from './Game';
 import { GuideOffer } from './GuideOffer';
@@ -76,7 +76,8 @@ export function App() {
     }
     const { level, difficulty } = settings;
     if (opponent === 'friend') {
-      const { names, studySeconds } = chosen;
+      const { names } = chosen;
+      const studySeconds = chosen.studySeconds ?? STUDY_SECONDS[difficulty];
       const state = createHidden(
         { ...DEFAULT_HIDDEN_SETTINGS, level, difficulty, studySeconds },
         seed,

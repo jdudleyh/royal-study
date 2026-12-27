@@ -84,11 +84,19 @@ export type HiddenActionResult =
   | Readonly<{ ok: true; state: HiddenState }>
   | Readonly<{ ok: false; reason: string }>;
 
+/** 'any' has one time for every card, so the clock doesn't give away how hard the card is. */
+export const STUDY_SECONDS: Readonly<Record<Difficulty, number>> = {
+  any: 40,
+  easy: 30,
+  medium: 40,
+  hard: 50,
+};
+
 export const DEFAULT_HIDDEN_SETTINGS: HiddenSettings = {
   level: 1,
   difficulty: 'any',
   targetPoints: 6,
-  studySeconds: 30,
+  studySeconds: STUDY_SECONDS.any,
 };
 
 /**

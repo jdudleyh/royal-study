@@ -2,7 +2,7 @@ import type { Skill } from '../engine/computer';
 import { replayDuel } from '../engine/duel';
 import type { DuelAction, DuelSettings, DuelState } from '../engine/duel';
 import { DEFAULT_SETTINGS, replay, settingsProblem } from '../engine/game';
-import { DEFAULT_HIDDEN_SETTINGS, replayHidden } from '../engine/hiddenBids';
+import { replayHidden } from '../engine/hiddenBids';
 import type { HiddenAction, HiddenSettings, HiddenState } from '../engine/hiddenBids';
 import { encodeGame, encodePuzzle, sharedGame } from '../engine/serialize';
 import type { Action, GameState, Settings } from '../engine/types';
@@ -50,8 +50,8 @@ export type Prefs = Readonly<{
   opponent: Opponent;
   answerSeconds: number;
   names: Names;
-  /** Each player’s study time in a match between two people. */
-  studySeconds: number;
+  /** Each player’s study time in a match between two people; null follows the difficulty. */
+  studySeconds: number | null;
 }>;
 
 const DEFAULT_PREFS: Prefs = {
@@ -60,7 +60,7 @@ const DEFAULT_PREFS: Prefs = {
   opponent: 'none',
   answerSeconds: 60,
   names: ['', ''],
-  studySeconds: DEFAULT_HIDDEN_SETTINGS.studySeconds,
+  studySeconds: null,
 };
 
 const isSkill = (value: unknown): value is Skill =>
@@ -216,10 +216,9 @@ export function loadPrefs(): Prefs {
     haptics: saved.haptics !== false,
     opponent: saved.opponent === 'friend' || isSkill(saved.opponent) ? saved.opponent : 'none',
     names: readNames(saved.names),
+    // 30 was once the default for every difficulty; now it means "follow the difficulty".
     studySeconds:
-      typeof saved.studySeconds === 'number' && saved.studySeconds > 0
-        ? saved.studySeconds
-        : DEFAULT_PREFS.studySeconds,
+      saved.studySeconds === 60 || saved.studySeconds === 120 ? saved.studySeconds : null,
     answerSeconds:
       typeof saved.answerSeconds === 'number' && saved.answerSeconds > 0
         ? saved.answerSeconds

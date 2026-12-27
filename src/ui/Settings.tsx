@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { MAX_BID_ABOVE_OPTIMAL } from '../engine/game';
+import { STUDY_SECONDS } from '../engine/hiddenBids';
 import type { Difficulty, Level, Mode, Settings as GameSettings } from '../engine/types';
 import { loadBugReports } from './bugReports';
 import { Choices } from './Choices';
@@ -24,6 +25,10 @@ const OPPONENTS: readonly Choice<Opponent>[] = [
 ];
 const ANSWER_TIMES: readonly Choice<number>[] = [
   { value: 30, label: '30 s' },
+  { value: 60, label: '60 s' },
+  { value: 120, label: '2 min' },
+];
+const LONGER_STUDY_TIMES: readonly Choice<number | null>[] = [
   { value: 60, label: '60 s' },
   { value: 120, label: '2 min' },
 ];
@@ -213,7 +218,10 @@ export function Settings(props: Props) {
         ) : isTwoPlayer ? (
           <Choices
             legend="Study time for each player"
-            choices={ANSWER_TIMES}
+            choices={[
+              { value: null, label: `${STUDY_SECONDS[settings.difficulty]} s` },
+              ...LONGER_STUDY_TIMES,
+            ]}
             value={studySeconds}
             onChange={setStudySeconds}
           />

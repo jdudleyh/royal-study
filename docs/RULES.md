@@ -140,8 +140,10 @@ each other's bid. Matches against the computer keep the race.
 **Bidding**
 1. A random player goes first on the first card. After that, whoever has the device goes first.
 2. The first player taps "I'm ready", which shows the board and the card and starts their study
-   time: 30 s by default (1 or 2 min as options). They bid a number of moves, or pass. Running
-   out of time counts as a pass. The time they took to bid is recorded.
+   time. They bid a number of moves, or pass. Running out of time counts as a pass. The time
+   they took to bid is recorded. Study time follows the chosen card difficulty: 30 s for easy,
+   40 s for medium, 50 s for hard. For "any" it is always 40 s, so the clock doesn't give away
+   how hard the card is. 1 or 2 min can be chosen instead.
 3. They hand over the device, and the other player does the same with the same study time.
    They are not told whether the first player bid or passed, the number, or the time taken.
 4. The lower bid plays. If the bids are equal, the faster bid plays; if the times are equal
