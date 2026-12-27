@@ -1,4 +1,5 @@
 import type { DuelAction, DuelSettings } from '../engine/duel';
+import type { HiddenAction, HiddenSettings } from '../engine/hiddenBids';
 import type { Action, GameState, Settings } from '../engine/types';
 
 const REPORTS_KEY = 'royal-study/bug-reports';
@@ -14,8 +15,8 @@ export type BugReport = Readonly<{
   card: number;
   movesUsed: number;
   optimal: number;
-  settings: Settings | DuelSettings;
-  actionLog: readonly Action[] | readonly DuelAction[];
+  settings: Settings | DuelSettings | HiddenSettings;
+  actionLog: readonly Action[] | readonly DuelAction[] | readonly HiddenAction[];
 }>;
 
 const reportedNow = new Set<string>();

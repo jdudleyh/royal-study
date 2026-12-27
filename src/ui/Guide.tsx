@@ -153,6 +153,11 @@ function Scoring() {
           can challenge with a lower one, or pass. Keep your bid to win the point; miss it and the
           other player gets it. First to {DEFAULT_DUEL_SETTINGS.targetPoints} wins.
         </p>
+        <p>
+          <strong>Two players:</strong> pass one device back and forth. Each of you studies the card
+          alone and bids in secret. The lower bid plays, or the faster one if they’re equal. Points
+          work as against the computer.
+        </p>
       </div>
     </>
   );

@@ -184,6 +184,13 @@ button.danger {
   grid-template-columns: repeat(4, 1fr);
 }
 
+/* A long player name gets an ellipsis. */
+.hud dt {
+  overflow: hidden;
+  margin-right: 6px;
+  text-overflow: ellipsis;
+}
+
 .hud dt,
 .result dt {
   color: var(--muted);
@@ -519,6 +526,16 @@ button.danger {
   flex: 1;
 }
 
+.result-buttons.three {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.result-buttons.three button {
+  flex: 1 1 40%;
+  padding: 0 8px;
+}
+
 .result dl {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -588,6 +605,68 @@ button.danger {
     border-radius: 12px;
     box-shadow: none;
   }
+}
+
+/* ---------- Handing over the device: no board, so nothing leaks ---------- */
+
+.pass-screen {
+  --board: 440px; /* the width of the strip at the top */
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+  height: 100dvh;
+  padding: calc(var(--gap) + var(--top)) calc(var(--edge) + var(--right))
+    calc(var(--gap) + var(--bottom)) calc(var(--edge) + var(--left));
+  overflow: hidden;
+}
+
+.pass-screen > section {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.pass-screen h1 {
+  font-size: 32px;
+}
+
+.pass-screen .primary {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.bids {
+  display: grid;
+  gap: 8px;
+}
+
+.bids div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.bids .plays {
+  border: 2px solid var(--accent);
+  font-weight: 700;
+}
+
+.bids small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 /* ---------- Menu ---------- */
@@ -902,6 +981,24 @@ legend,
   gap: 8px;
 }
 
+.names {
+  display: flex;
+  gap: 12px;
+}
+
+.names label {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.names input {
+  width: 100%;
+}
+
+.names input,
 .seed input {
   flex: 1;
   min-width: 0;

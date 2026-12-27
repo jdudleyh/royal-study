@@ -6,7 +6,8 @@ import { loadBugReports } from './bugReports';
 import { Choices } from './Choices';
 import type { Choice } from './Choices';
 import { Guide } from './Guide';
-import type { Opponent, Prefs, SavedDuel, SavedGame } from './persistence';
+import { MAX_NAME_LENGTH } from './persistence';
+import type { Names, Opponent, Prefs, SavedDuel, SavedGame, SavedTwoPlayer } from './persistence';
 import { canVibrate } from './platform';
 import { SKILL_NAMES } from './skills';
 import { loadStats } from './stats';
@@ -16,6 +17,7 @@ import { UpdatePrompt } from './UpdatePrompt';
 
 const OPPONENTS: readonly Choice<Opponent>[] = [
   { value: 'none', label: 'Solo' },
+  { value: 'friend', label: 'Two players' },
   { value: 'novice', label: SKILL_NAMES.novice },
   { value: 'club', label: SKILL_NAMES.club },
   { value: 'master', label: SKILL_NAMES.master },
@@ -60,17 +62,22 @@ type Props = Readonly<{
   prefs: Prefs;
   saved: SavedGame | null;
   savedDuel: SavedDuel | null;
+  savedTwoPlayer: SavedTwoPlayer | null;
   /** The page was opened with a link that can't be read. */
   brokenLink: boolean;
   onResume: (saved: SavedGame) => void;
   onResumeDuel: (saved: SavedDuel) => void;
+  onResumeTwoPlayer: (saved: SavedTwoPlayer) => void;
   onStart: (prefs: Prefs, seed: number) => void;
 }>;
 
 export function Settings(props: Props) {
-  const { prefs, saved, savedDuel, brokenLink, onResume, onResumeDuel, onStart } = props;
+  const { prefs, saved, savedDuel, savedTwoPlayer, brokenLink } = props;
+  const { onResume, onResumeDuel, onResumeTwoPlayer, onStart } = props;
   const [opponent, setOpponent] = useState(prefs.opponent);
   const [answerSeconds, setAnswerSeconds] = useState(prefs.answerSeconds);
+  const [names, setNames] = useState(prefs.names);
+  const [studySeconds, setStudySeconds] = useState(prefs.studySeconds);
   const [settings, setSettings] = useState(prefs.settings);
   const [haptics, setHaptics] = useState(prefs.haptics);
   const [seed, setSeed] = useState(randomSeed);
@@ -79,13 +86,15 @@ export function Settings(props: Props) {
   const [guideOpen, setGuideOpen] = useState(false);
 
   const isSolo = opponent === 'none';
-  const isReplacing = (isSolo ? saved : savedDuel) !== null;
+  const isTwoPlayer = opponent === 'friend';
+  const isReplacing = (isSolo ? saved : isTwoPlayer ? savedTwoPlayer : savedDuel) !== null;
 
   const update = (change: Partial<GameSettings>) => setSettings({ ...settings, ...change });
 
   function start(event: FormEvent) {
     event.preventDefault();
-    if (seed !== '') onStart({ settings, haptics, opponent, answerSeconds }, Number(seed));
+    if (seed === '') return;
+    onStart({ settings, haptics, opponent, answerSeconds, names, studySeconds }, Number(seed));
   }
 
   return (
@@ -95,6 +104,12 @@ export function Settings(props: Props) {
         <p>
           Study the card, bid how many moves you need, then match it. To score, keep to your bid,
           and bid no more than {MAX_BID_ABOVE_OPTIMAL} above the fewest moves possible.
+        </p>
+      ) : isTwoPlayer ? (
+        <p>
+          Share this device. Each of you studies the card alone and bids in secret. The lower bid
+          plays, or the faster one if they’re equal. Keep the bid to win the point, or it goes to
+          the other player.
         </p>
       ) : (
         <p>
@@ -125,13 +140,43 @@ export function Settings(props: Props) {
           </span>
         </button>
       )}
+      {savedTwoPlayer && (
+        <button
+          type="button"
+          className="resume"
+          onClick={() => onResumeTwoPlayer(savedTwoPlayer)}
+        >
+          <strong>Resume two-player match</strong>
+          <span>
+            {savedTwoPlayer.names.join(' and ')}, {savedTwoPlayer.state.scores.join('–')}
+          </span>
+        </button>
+      )}
       <form onSubmit={start}>
         <Choices
-          legend="Play solo or against the computer"
+          legend="Play solo, with a friend or against the computer"
           choices={OPPONENTS}
           value={opponent}
           onChange={setOpponent}
         />
+        {isTwoPlayer && (
+          <div className="names">
+            {([0, 1] as const).map((player) => (
+              <label key={player}>
+                Player {player + 1}
+                <input
+                  autoComplete="off"
+                  placeholder={`Player ${player + 1}`}
+                  maxLength={MAX_NAME_LENGTH}
+                  value={names[player]}
+                  onChange={({ target: { value } }) =>
+                    setNames((now): Names => (player === 0 ? [value, now[1]] : [now[0], value]))
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        )}
         <Choices
           legend="Level"
           choices={LEVELS}
@@ -165,6 +210,13 @@ export function Settings(props: Props) {
               onChange={(maxCards) => update({ maxCards })}
             />
           </>
+        ) : isTwoPlayer ? (
+          <Choices
+            legend="Study time for each player"
+            choices={ANSWER_TIMES}
+            value={studySeconds}
+            onChange={setStudySeconds}
+          />
         ) : (
           <Choices
             legend="Your time to answer a call"

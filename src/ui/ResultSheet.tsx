@@ -18,6 +18,8 @@ type Props = Readonly<{
   /** False just after the round ended, against taps meant for the buttons it covers. */
   ready: boolean;
   onShowSolution: () => void;
+  /** Steps through the moves that were played, for somebody who didn’t see them. */
+  onShowMoves?: () => void;
   onNext: () => void;
 }>;
 
@@ -56,7 +58,12 @@ export function ResultSheet(props: Props) {
           <dd>{props.optimal}</dd>
         </div>
       </dl>
-      <div className="result-buttons">
+      <div className={props.onShowMoves ? 'result-buttons three' : 'result-buttons'}>
+        {props.onShowMoves && (
+          <button type="button" onClick={props.onShowMoves}>
+            Show moves
+          </button>
+        )}
         <button type="button" onClick={props.onShowSolution}>
           Show solution
         </button>

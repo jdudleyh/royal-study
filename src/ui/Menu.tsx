@@ -6,13 +6,16 @@ type Props = Readonly<{
   title: string;
   facts: readonly (readonly [label: string, value: string | number])[];
   leaveLabel: string;
+  backLabel?: string;
   /** Shown in the guide when a clock keeps running behind it. */
   guideNote?: string;
   onClose: () => void;
   onLeave: () => void;
 }>;
 
-export function Menu({ title, facts, leaveLabel, guideNote, onClose, onLeave }: Props) {
+export function Menu(props: Props) {
+  const { title, facts, leaveLabel, backLabel = 'Back to the board' } = props;
+  const { guideNote, onClose, onLeave } = props;
   const [guideOpen, setGuideOpen] = useState(false);
   if (guideOpen) return <Guide note={guideNote} onClose={() => setGuideOpen(false)} />;
   return (
@@ -33,7 +36,7 @@ export function Menu({ title, facts, leaveLabel, guideNote, onClose, onLeave }: 
           through a solution.
         </p>
         <button type="button" className="primary" autoFocus onClick={onClose}>
-          Back to the board
+          {backLabel}
         </button>
         <button type="button" onClick={() => setGuideOpen(true)}>
           How to play

@@ -10,23 +10,32 @@ export type SolutionFrame = Readonly<{
   step: Step | null;
 }>;
 
-/** An optimal solution as pictures: the start, then one frame per step, transforms first. */
+/** Steps as pictures: the start, then one frame per step. */
+export function stepFrames(
+  startBoard: Position,
+  target: Position,
+  steps: readonly Step[],
+): readonly SolutionFrame[] {
+  let board = startBoard;
+  let card = target;
+  const frames: SolutionFrame[] = [{ board, card, step: null }];
+  for (const step of steps) {
+    if (step.type === 'transform') card = applyTransform(card, step.op);
+    else board = applyMove(board, step.move);
+    frames.push({ board, card, step });
+  }
+  return frames;
+}
+
+/** An optimal solution as pictures, transforms first. */
 export function solutionFrames(
   startBoard: Position,
   target: Position,
   level: Level,
 ): readonly SolutionFrame[] {
   const { transformOps, moves } = solve(startBoard, target, level);
-  let board = startBoard;
-  let card = target;
-  const frames: SolutionFrame[] = [{ board, card, step: null }];
-  for (const op of transformOps) {
-    card = applyTransform(card, op);
-    frames.push({ board, card, step: { type: 'transform', op } });
-  }
-  for (const move of moves) {
-    board = applyMove(board, move);
-    frames.push({ board, card, step: { type: 'move', move } });
-  }
-  return frames;
+  return stepFrames(startBoard, target, [
+    ...transformOps.map((op): Step => ({ type: 'transform', op })),
+    ...moves.map((move): Step => ({ type: 'move', move })),
+  ]);
 }

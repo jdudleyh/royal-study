@@ -1,36 +1,45 @@
 import { useMemo, useState } from 'react';
-import { solutionFrames } from '../engine/solutionFrames';
-import type { Level, Position } from '../engine/types';
+import { solutionFrames, stepFrames } from '../engine/solutionFrames';
+import type { Level, Position, Step } from '../engine/types';
 
-/** Stepping through the optimal solution. Never available before the round is over. */
+/**
+ * Stepping through the optimal solution, or through the moves that were played.
+ * Never available before the round is over.
+ */
 export function useSolutionReplay(
   roundOver: boolean,
   startBoard: Position,
   target: Position,
   level: Level,
+  played: readonly Step[] = [],
 ) {
-  /** The step being shown, or null when the solution isn't open. */
-  const [step, setStep] = useState<number | null>(null);
-  const isOpen = roundOver && step !== null;
-  const frames = useMemo(
-    () => (isOpen ? solutionFrames(startBoard, target, level) : null),
-    [isOpen, startBoard, target, level],
-  );
-  const index = step ?? 0;
+  /** What is being shown and how far it is, or null when it isn't open. */
+  const [shown, setShown] = useState<{ showsPlayed: boolean; step: number } | null>(null);
+  const isOpen = roundOver && shown !== null;
+  const showsPlayed = shown?.showsPlayed ?? false;
+  const frames = useMemo(() => {
+    if (!isOpen) return null;
+    return showsPlayed
+      ? stepFrames(startBoard, target, played)
+      : solutionFrames(startBoard, target, level);
+  }, [isOpen, showsPlayed, startBoard, target, level, played]);
+  const index = shown?.step ?? 0;
 
   function go(to: number) {
-    if (frames) setStep(Math.min(Math.max(to, 0), frames.length - 1));
+    if (frames) setShown({ showsPlayed, step: Math.min(Math.max(to, 0), frames.length - 1) });
   }
-  const close = () => setStep(null);
+  const close = () => setShown(null);
 
   return {
     frames,
     index,
     frame: frames?.[index],
-    open: () => setStep(0),
+    showsPlayed,
+    open: () => setShown({ showsPlayed: false, step: 0 }),
+    openPlayed: () => setShown({ showsPlayed: true, step: 0 }),
     go,
     close,
-    /** Whether the solution is open, in which case it takes every key. */
+    /** Whether the replay is open, in which case it takes every key. */
     handleKey(key: string): boolean {
       if (!frames) return false;
       if (key === 'ArrowRight') go(index + 1);

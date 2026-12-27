@@ -225,6 +225,94 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await screenshot('11-your-turn-after');
     });
 
+    test('plays with two people', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      const button = (label: string) => page.getByRole('button', { name: label, exact: true });
+      const screenshot = async (stage: string) => {
+        await page.waitForFunction(() => document.getAnimations().length === 0);
+        if (await page.locator('.board').count()) expect(await layoutProblems(page)).toEqual([]);
+        else {
+          // Between turns: everything in view, big enough, and nothing of the card or board.
+          await expect(page.locator('.card')).toHaveCount(0);
+          const problems = await page.evaluate((minTarget) => {
+            const screen = document.querySelector('.pass-screen')!;
+            const found = screen.scrollHeight > innerHeight || screen.scrollWidth > innerWidth ? ['scrolls'] : [];
+            for (const element of screen.querySelectorAll('h1, p, button, .bids div')) {
+              const box = element.getBoundingClientRect();
+              const label = element.textContent ?? '';
+              if (box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) {
+                found.push(`outside: ${label}`);
+              }
+              if (element.scrollWidth > element.clientWidth) found.push(`clipped: ${label}`);
+              if (element.tagName === 'BUTTON' && box.height < minTarget) found.push(`small: ${label}`);
+            }
+            return found;
+          }, MIN_TAP_TARGET);
+          expect(problems).toEqual([]);
+        }
+        await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-two-${stage}.png` });
+      };
+      // The longest and widest names there can be.
+      const [ONE, TWO] = ['Wilhelmina M', 'Bartholomews'];
+      await page.goto('/');
+      await page.getByRole('radio', { name: /^3:/ }).check();
+      await page.getByRole('radio', { name: 'Two players' }).check();
+      await page.getByLabel('Player 1').fill(ONE);
+      await page.getByLabel('Player 2').fill(TWO);
+      await page.getByLabel(/^Seed/).fill('2');
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      ).toBeLessThanOrEqual(0);
+      await page.screenshot({
+        path: `e2e/screenshots/${name}-${project.name}-two-0-start.png`,
+        fullPage: true,
+      });
+      await press(button('Start match'));
+
+      const title = await page.getByRole('heading').textContent();
+      const [first, second] = title!.includes(ONE) ? [ONE, TWO] : [TWO, ONE];
+      await screenshot('1-ready');
+      await press(button('I’m ready'));
+      await expect(button('Bid')).toBeEnabled();
+      await screenshot('2-bid');
+      await press(button('Bid'));
+      await expect(button(`Hand over to ${second}`)).toBeEnabled();
+      await screenshot('3-hand-over');
+      await press(button(`Hand over to ${second}`));
+      await press(button('I’m ready'));
+      await press(button('Pass'));
+      await expect(page.getByRole('heading', { name: `${first} plays` })).toBeVisible();
+      await expect(button(`Hand over to ${first}`)).toBeEnabled();
+      await screenshot('4-bids');
+      await press(button(`Hand over to ${first}`));
+      await expect(button('I’m ready')).toBeEnabled();
+      await screenshot('5-you-play');
+      await press(button('I’m ready'));
+      await screenshot('6-play');
+      // Any one move, so there is something to step through afterward.
+      for (const piece of await page.locator('.board .square[aria-pressed]').all()) {
+        await press(piece);
+        if (await page.locator('.square.destination').count()) break;
+        await press(piece);
+      }
+      await press(page.locator('.square.destination').first());
+      await press(button('Give up'));
+      await press(button('Yes, give up'));
+      await expect(button('Next card')).toBeEnabled();
+      await screenshot('7-result');
+      await press(button('Next card'));
+      await press(button('I’m ready'));
+      await press(button('Pass'));
+      await press(button(`Hand over to ${second}`));
+      await press(button('Show me the last card'));
+      await expect(button('I’m ready')).toBeEnabled();
+      await screenshot('8-recap');
+      await press(button('Show moves'));
+      await press(button('Next step'));
+      await expect(page.getByText('Step 1 of 1')).toBeVisible();
+      await screenshot('9-moves');
+    });
+
     test('explains how to play', async ({ page }, { project }) => {
       const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
       const button = (label: string) => page.getByRole('button', { name: label, exact: true });

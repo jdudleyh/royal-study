@@ -2,6 +2,8 @@ import type { Skill } from '../engine/computer';
 import { replayDuel } from '../engine/duel';
 import type { DuelAction, DuelSettings, DuelState } from '../engine/duel';
 import { DEFAULT_SETTINGS, replay, settingsProblem } from '../engine/game';
+import { DEFAULT_HIDDEN_SETTINGS, replayHidden } from '../engine/hiddenBids';
+import type { HiddenAction, HiddenSettings, HiddenState } from '../engine/hiddenBids';
 import { encodeGame, encodePuzzle, sharedGame } from '../engine/serialize';
 import type { Action, GameState, Settings } from '../engine/types';
 
@@ -10,8 +12,11 @@ const GAME_KEY = 'royal-study/game';
 const PUZZLE_KEY = 'royal-study/puzzle';
 const SHARED_GAME_KEY = 'royal-study/shared-game';
 const DUEL_KEY = 'royal-study/duel';
+const TWO_PLAYER_KEY = 'royal-study/two-player';
 const PREFS_KEY = 'royal-study/prefs';
 const GUIDE_KEY = 'royal-study/guide';
+
+export const MAX_NAME_LENGTH = 12;
 
 export type SavedGame = Readonly<{
   state: GameState;
@@ -26,13 +31,27 @@ export type SavedDuel = Readonly<{
   deadline: number | null;
 }>;
 
-export type Opponent = 'none' | Skill;
+export type Names = readonly [string, string];
+
+/** A match between two people on this device. */
+export type SavedTwoPlayer = Readonly<{
+  state: HiddenState;
+  names: Names;
+  /** Wall-clock time (ms) at which the player studying now first saw the card, or null. */
+  studyStart: number | null;
+}>;
+
+/** 'friend' is somebody sharing this device. */
+export type Opponent = 'none' | 'friend' | Skill;
 
 export type Prefs = Readonly<{
   settings: Settings;
   haptics: boolean;
   opponent: Opponent;
   answerSeconds: number;
+  names: Names;
+  /** Each player’s study time in a match between two people. */
+  studySeconds: number;
 }>;
 
 const DEFAULT_PREFS: Prefs = {
@@ -40,6 +59,8 @@ const DEFAULT_PREFS: Prefs = {
   haptics: true,
   opponent: 'none',
   answerSeconds: 60,
+  names: ['', ''],
+  studySeconds: DEFAULT_HIDDEN_SETTINGS.studySeconds,
 };
 
 const isSkill = (value: unknown): value is Skill =>
@@ -136,6 +157,43 @@ export function loadDuel(): SavedDuel | null {
   return { state: result.state, skill, deadline: typeof deadline === 'number' ? deadline : null };
 }
 
+export function saveTwoPlayer({ state, names, studyStart }: SavedTwoPlayer): void {
+  const { settings, seed, actionLog } = state;
+  if (state.phase === 'gameOver') remove(TWO_PLAYER_KEY);
+  else write(TWO_PLAYER_KEY, { settings, seed, actionLog, names, studyStart });
+}
+
+/** The unfinished match between two people, or null if there is none the engine accepts. */
+export function loadTwoPlayer(): SavedTwoPlayer | null {
+  const saved = read(TWO_PLAYER_KEY);
+  if (!saved) return null;
+  const { settings, seed, actionLog, studyStart } = saved;
+  const result = replayHidden(
+    settings as HiddenSettings,
+    seed as number,
+    actionLog as HiddenAction[],
+  );
+  if (!result.ok || result.state.phase === 'gameOver') return null;
+  return {
+    state: result.state,
+    names: playerNames(readNames(saved.names)),
+    studyStart: typeof studyStart === 'number' ? studyStart : null,
+  };
+}
+
+function readNames(value: unknown): Names {
+  const names: unknown[] = Array.isArray(value) ? value : [];
+  const name = (item: unknown) => (typeof item === 'string' ? item.slice(0, MAX_NAME_LENGTH) : '');
+  return [name(names[0]), name(names[1])];
+}
+
+/** Names to show: never empty, and never the same twice. */
+export function playerNames([first, second]: Names): Names {
+  const one = first.trim() || 'Player 1';
+  const two = second.trim() || 'Player 2';
+  return [one, two.toLowerCase() === one.toLowerCase() ? `${two} (2)` : two];
+}
+
 export function markGuideSeen(): void {
   write(GUIDE_KEY, { seen: true });
 }
@@ -156,7 +214,12 @@ export function loadPrefs(): Prefs {
   return {
     settings: settingsProblem(settings) === null ? settings : DEFAULT_PREFS.settings,
     haptics: saved.haptics !== false,
-    opponent: isSkill(saved.opponent) ? saved.opponent : 'none',
+    opponent: saved.opponent === 'friend' || isSkill(saved.opponent) ? saved.opponent : 'none',
+    names: readNames(saved.names),
+    studySeconds:
+      typeof saved.studySeconds === 'number' && saved.studySeconds > 0
+        ? saved.studySeconds
+        : DEFAULT_PREFS.studySeconds,
     answerSeconds:
       typeof saved.answerSeconds === 'number' && saved.answerSeconds > 0
         ? saved.answerSeconds

@@ -8,15 +8,21 @@ type Props = Readonly<{
   ready: boolean;
   onChange: (value: number) => void;
   onConfirm: () => void;
+  onPass?: () => void;
 }>;
 
-export function BidPanel({ value, label, ready, onChange, onConfirm }: Props) {
+export function BidPanel({ value, label, ready, onChange, onConfirm, onPass }: Props) {
   return (
-    <div className="actions">
+    <div className={onPass ? 'actions answer' : 'actions'}>
       <Stepper label="Your bid, in moves" value={value} min={1} max={99} onChange={onChange} />
       <button type="button" className="commit" disabled={!ready} onClick={onConfirm}>
         {label}
       </button>
+      {onPass && (
+        <button type="button" disabled={!ready} onClick={onPass}>
+          Pass
+        </button>
+      )}
     </div>
   );
 }

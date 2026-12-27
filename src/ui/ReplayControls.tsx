@@ -21,13 +21,15 @@ type Props = Readonly<{
   index: number;
   onGo: (index: number) => void;
   onClose: () => void;
+  /** What is being stepped through. */
+  label?: string;
 }>;
 
-/** Steps through the optimal solution. Only shown after the round is over. */
-export function ReplayControls({ frames, index, onGo, onClose }: Props) {
+/** Steps through a solution. Only shown after the round is over. */
+export function ReplayControls({ frames, index, onGo, onClose, label = 'Optimal solution' }: Props) {
   const last = frames.length - 1;
   return (
-    <div className="actions replay" role="group" aria-label="Optimal solution">
+    <div className="actions replay" role="group" aria-label={label}>
       <button
         type="button"
         className="icon-button"

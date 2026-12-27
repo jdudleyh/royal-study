@@ -13,6 +13,7 @@ src/
     solutionFrames.ts  the optimal solution step by step, for the replay
     game.ts            createGame(settings, seed); applyAction(state, action)
     duel.ts            two-player rules: createDuel, applyDuelAction, replayDuel
+    hiddenBids.ts      two players on one device: createHidden, applyHiddenAction, replayHidden
     computer.ts        the computer player: a seeded source of duel actions
     serialize.ts       encode/decode a puzzle (level, start, target) for share links
   ui/
@@ -20,7 +21,9 @@ src/
     Game.tsx           useReducer around applyAction; selection, keyboard, haptics
     Duel.tsx           a match against the computer (DuelHUD, DuelActions, DuelOver);
                        useComputerPlayer.ts gives the computer its pace
-    usePieceSelection.ts, useSolutionReplay.ts, ResultSheet.tsx   shared by Game and Duel
+    TwoPlayer.tsx      a match between two people on one device (TwoPlayerHUD, TwoPlayerOver);
+                       PassScreen.tsx hides the board while it changes hands
+    usePieceSelection.ts, useSolutionReplay.ts, ResultSheet.tsx   shared by all three
     useSettled.ts      ignores bids for a moment after the buttons change
     GameLayout.tsx     the game screen's grid; stacked vs side by side is in styles.css
     Board.tsx          3x3 board, tap-tap, drag as a bonus
