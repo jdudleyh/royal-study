@@ -1,7 +1,13 @@
-# Royal Study — Claude Code starter kit
+# Royal Study
 
-Everything Claude Code needs to build a browser version of *The Royal Study*.
-No code yet — Claude Code writes it, phase by phase.
+A 3x3 chess puzzle for phone and laptop, built with Claude Code. Move five pieces from the
+current position to the one on the target card, in as few moves as you bid. The rules are
+in `docs/RULES.md`. This is an unofficial fan project.
+
+## Run it
+
+`npm install`, then `npm run dev`. Every push to `main` is checked and published to
+GitHub Pages by `.github/workflows/deploy.yml`.
 
 ## What's here
 
