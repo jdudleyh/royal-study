@@ -24,6 +24,11 @@ export async function shareLink(url: string, text: string): Promise<'shared' | '
   }
 }
 
+/** Opened from its icon on the home screen, not in a browser tab. */
+export function isInstalled(): boolean {
+  return window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+}
+
 export function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }

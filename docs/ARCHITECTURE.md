@@ -38,6 +38,7 @@ src/
     Menu.tsx           level, mode, seed, how to play, leave
     Guide.tsx          how to play, in four steps; opens from the start screen and the menu.
                        GuideOffer.tsx offers it once to newcomers who open a shared puzzle
+    HomeScreenHelp.tsx how to add the game to a home screen; opens from the start screen.
     Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
     links.ts           share links (ShareButton.tsx): "#puzzle=" + one card, "#game=" + every
                        card of a finished game, which opens on Invitation.tsx

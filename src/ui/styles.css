@@ -806,6 +806,33 @@ button.danger {
   font-weight: 600;
 }
 
+.guide.home-screen {
+  height: auto;
+  max-height: calc(100dvh - 32px - var(--top) - var(--bottom));
+}
+
+.home-screen .guide-body > section {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  width: 100%;
+}
+
+.home-screen h3,
+.home-screen ol {
+  margin: 0;
+}
+
+.home-screen ol {
+  display: grid;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.home-screen footer button {
+  flex: 1;
+}
+
 .guide-examples {
   flex: none;
   width: 100%;
@@ -848,6 +875,18 @@ button.danger {
   .guide-body {
     flex-direction: row;
     align-items: flex-start;
+  }
+
+  .home-screen .guide-body {
+    flex-wrap: wrap;
+  }
+
+  .home-screen .guide-body > section {
+    flex: 1 1 40%;
+  }
+
+  .home-screen .guide-body > .both {
+    flex-basis: 100%;
   }
 
   .guide-figures.turns {

@@ -7,6 +7,7 @@ import { applyMove, legalMoves } from '../engine/moves';
 import { applyTransform } from '../engine/transforms';
 import type { Piece, Position, Square } from '../engine/types';
 import { Board } from './Board';
+import { DialogHeader } from './DialogHeader';
 import { MiniBoard } from './MiniBoard';
 import { describePosition } from './notation';
 import { markGuideSeen } from './persistence';
@@ -184,14 +185,7 @@ export function Guide({ note, onClose }: { note?: string; onClose: () => void })
   return (
     <div className="overlay">
       <section className="guide" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-        <header>
-          <h2 id="guide-title">{title}</h2>
-          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </header>
+        <DialogHeader id="guide-title" title={title} onClose={onClose} />
         {note && <p className="guide-note">{note}</p>}
         <div key={index} className="guide-body">
           <Content />

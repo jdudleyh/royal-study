@@ -329,6 +329,18 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await expect(page.getByRole('dialog')).toBeHidden();
     });
 
+    test('explains the home screen', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      await page.goto('/');
+      const path = (stage: string) => `e2e/screenshots/${name}-${project.name}-home-${stage}.png`;
+      await page.screenshot({ path: path('0-start'), fullPage: true });
+      await press(page.getByRole('button', { name: 'Add to home screen' }));
+      expect(await guideProblems(page)).toEqual([]);
+      await page.screenshot({ path: path('1-steps') });
+      await press(page.getByRole('button', { name: 'Done' }));
+      await expect(page.getByRole('dialog')).toBeHidden();
+    });
+
     test('plays a shared game', async ({ page }, { project }) => {
       const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
       const button = (label: string) => page.getByRole('button', { name: label, exact: true });

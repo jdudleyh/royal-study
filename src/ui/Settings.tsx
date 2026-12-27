@@ -7,9 +7,10 @@ import { loadBugReports } from './bugReports';
 import { Choices } from './Choices';
 import type { Choice } from './Choices';
 import { Guide } from './Guide';
+import { HomeScreenHelp } from './HomeScreenHelp';
 import { MAX_NAME_LENGTH } from './persistence';
 import type { Names, Opponent, Prefs, SavedDuel, SavedGame, SavedTwoPlayer } from './persistence';
-import { canVibrate } from './platform';
+import { canVibrate, isInstalled } from './platform';
 import { SKILL_NAMES } from './skills';
 import { loadStats } from './stats';
 import { StatsTable } from './StatsTable';
@@ -91,6 +92,7 @@ export function Settings(props: Props) {
   const [bugReports] = useState(loadBugReports);
   const [stats] = useState(loadStats);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [homeScreenOpen, setHomeScreenOpen] = useState(false);
 
   const isSolo = opponent === 'none';
   const isTwoPlayer = opponent === 'friend';
@@ -281,6 +283,12 @@ export function Settings(props: Props) {
           </ul>
         </details>
       )}
+      {!isInstalled() && (
+        <button type="button" onClick={() => setHomeScreenOpen(true)}>
+          Add to home screen
+        </button>
+      )}
+      {homeScreenOpen && <HomeScreenHelp onClose={() => setHomeScreenOpen(false)} />}
     </main>
   );
 }
