@@ -181,6 +181,19 @@ export function loadTwoPlayer(): SavedTwoPlayer | null {
   };
 }
 
+/** The unfinished games offered on the start screen. */
+export type SavedKind = 'game' | 'duel' | 'twoPlayer';
+
+const SAVED_KEYS: Readonly<Record<SavedKind, string>> = {
+  game: GAME_KEY,
+  duel: DUEL_KEY,
+  twoPlayer: TWO_PLAYER_KEY,
+};
+
+export function deleteSaved(kind: SavedKind): void {
+  remove(SAVED_KEYS[kind]);
+}
+
 function readNames(value: unknown): Names {
   const names: unknown[] = Array.isArray(value) ? value : [];
   const name = (item: unknown) => (typeof item === 'string' ? item.slice(0, MAX_NAME_LENGTH) : '');

@@ -9,6 +9,7 @@ import { Invitation } from './Invitation';
 import { clearLink, openLink } from './links';
 import type { OpenedLink } from './links';
 import {
+  deleteSaved,
   isNewcomer,
   loadDuel,
   loadGame,
@@ -17,7 +18,7 @@ import {
   playerNames,
   savePrefs,
 } from './persistence';
-import type { Prefs, SavedDuel, SavedGame, SavedTwoPlayer } from './persistence';
+import type { Prefs, SavedDuel, SavedGame, SavedKind, SavedTwoPlayer } from './persistence';
 import { Settings } from './Settings';
 import { studyDeadline } from './studyDeadline';
 import { TwoPlayer } from './TwoPlayer';
@@ -106,6 +107,13 @@ export function App() {
     setPlaying(null);
   }
 
+  function removeSaved(kind: SavedKind) {
+    deleteSaved(kind);
+    if (kind === 'game') setSaved(null);
+    else if (kind === 'duel') setSavedDuel(null);
+    else setSavedTwoPlayer(null);
+  }
+
   if (playing && 'game' in playing) {
     return (
       <>
@@ -154,6 +162,7 @@ export function App() {
       onResume={(game) => play({ game })}
       onResumeDuel={(duel) => play({ duel })}
       onResumeTwoPlayer={(twoPlayer) => play({ twoPlayer })}
+      onDelete={removeSaved}
       onStart={start}
     />
   );

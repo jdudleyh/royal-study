@@ -920,8 +920,39 @@ button.danger {
   gap: 20px;
 }
 
+.saved-game {
+  display: flex;
+  gap: 8px;
+}
+
+.saved-game .icon-button {
+  flex: none;
+}
+
+.saved-game.confirming {
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+}
+
+.confirming p {
+  width: 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+.confirming p span {
+  font-weight: 400;
+}
+
+.confirming button {
+  flex: 1;
+}
+
 .resume {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -929,6 +960,7 @@ button.danger {
   padding: 12px 16px;
   border: 2px solid var(--accent);
   font-weight: 400;
+  text-align: left;
 }
 
 .update {

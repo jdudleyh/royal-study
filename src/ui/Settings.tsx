@@ -9,8 +9,17 @@ import type { Choice } from './Choices';
 import { Guide } from './Guide';
 import { HomeScreenHelp } from './HomeScreenHelp';
 import { MAX_NAME_LENGTH } from './persistence';
-import type { Names, Opponent, Prefs, SavedDuel, SavedGame, SavedTwoPlayer } from './persistence';
+import type {
+  Names,
+  Opponent,
+  Prefs,
+  SavedDuel,
+  SavedGame,
+  SavedKind,
+  SavedTwoPlayer,
+} from './persistence';
 import { canVibrate, isInstalled } from './platform';
+import { SavedGameRow } from './SavedGameRow';
 import { SKILL_NAMES } from './skills';
 import { loadStats } from './stats';
 import { StatsTable } from './StatsTable';
@@ -76,12 +85,13 @@ type Props = Readonly<{
   onResume: (saved: SavedGame) => void;
   onResumeDuel: (saved: SavedDuel) => void;
   onResumeTwoPlayer: (saved: SavedTwoPlayer) => void;
+  onDelete: (kind: SavedKind) => void;
   onStart: (prefs: Prefs, seed: number) => void;
 }>;
 
 export function Settings(props: Props) {
   const { prefs, saved, savedDuel, savedTwoPlayer, brokenLink } = props;
-  const { onResume, onResumeDuel, onResumeTwoPlayer, onStart } = props;
+  const { onResume, onResumeDuel, onResumeTwoPlayer, onDelete, onStart } = props;
   const [opponent, setOpponent] = useState(prefs.opponent);
   const [answerSeconds, setAnswerSeconds] = useState(prefs.answerSeconds);
   const [names, setNames] = useState(prefs.names);
@@ -134,32 +144,28 @@ export function Settings(props: Props) {
       )}
       <UpdatePrompt />
       {saved && (
-        <button type="button" className="resume" onClick={() => onResume(saved)}>
-          <strong>Resume game</strong>
-          <span>
-            Level {saved.state.settings.level}, score {saved.state.score}
-          </span>
-        </button>
+        <SavedGameRow
+          noun="game"
+          detail={`Level ${saved.state.settings.level}, score ${saved.state.score}`}
+          onResume={() => onResume(saved)}
+          onDelete={() => onDelete('game')}
+        />
       )}
       {savedDuel && (
-        <button type="button" className="resume" onClick={() => onResumeDuel(savedDuel)}>
-          <strong>Resume match</strong>
-          <span>
-            Computer: {SKILL_NAMES[savedDuel.skill]}, {savedDuel.state.scores.join('–')}
-          </span>
-        </button>
+        <SavedGameRow
+          noun="match"
+          detail={`Computer: ${SKILL_NAMES[savedDuel.skill]}, ${savedDuel.state.scores.join('–')}`}
+          onResume={() => onResumeDuel(savedDuel)}
+          onDelete={() => onDelete('duel')}
+        />
       )}
       {savedTwoPlayer && (
-        <button
-          type="button"
-          className="resume"
-          onClick={() => onResumeTwoPlayer(savedTwoPlayer)}
-        >
-          <strong>Resume two-player match</strong>
-          <span>
-            {savedTwoPlayer.names.join(' and ')}, {savedTwoPlayer.state.scores.join('–')}
-          </span>
-        </button>
+        <SavedGameRow
+          noun="two-player match"
+          detail={`${savedTwoPlayer.names.join(' and ')}, ${savedTwoPlayer.state.scores.join('–')}`}
+          onResume={() => onResumeTwoPlayer(savedTwoPlayer)}
+          onDelete={() => onDelete('twoPlayer')}
+        />
       )}
       <form onSubmit={start}>
         <Choices

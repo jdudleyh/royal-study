@@ -329,6 +329,33 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await expect(page.getByRole('dialog')).toBeHidden();
     });
 
+    test('deletes a saved game', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      const button = (label: string | RegExp) => page.getByRole('button', { name: label });
+      await page.goto('/');
+      for (const opponent of ['Solo', 'Novice', 'Two players']) {
+        await page.getByRole('radio', { name: opponent }).check();
+        if (opponent === 'Two players') {
+          await page.getByLabel('Player 1').fill('Wilhelmina M');
+          await page.getByLabel('Player 2').fill('Bartholomews');
+        }
+        await press(button(/^Start/));
+        await expect(button('Menu')).toBeVisible();
+        await page.reload();
+      }
+      const remove = button('Delete saved two-player match');
+      const box = await remove.boundingBox();
+      expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+      await press(button('Delete saved game'));
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      ).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-saved.png` });
+      await press(button('Yes, delete'));
+      await expect(button(/^Resume game/)).toBeHidden();
+      await expect(button(/^Resume match/)).toBeVisible();
+    });
+
     test('explains the home screen', async ({ page }, { project }) => {
       const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
       await page.goto('/');
