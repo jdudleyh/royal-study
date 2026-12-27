@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../src/engine/game';
 import { DEFAULT_HIDDEN_SETTINGS, createHidden } from '../../src/engine/hiddenBids';
@@ -44,9 +44,12 @@ function startMatch() {
   return view;
 }
 
+/** Whoever has the device says so. */
+const ready = () => go(screen.getByRole('button', { name: / is ready$/ }).textContent!);
+
 /** The player who has the device studies the card and bids, `ms` after seeing it. */
 function studyAndBid(value: number, ms = 1000) {
-  go('I’m ready');
+  ready();
   const shown = () => Number(screen.getByRole('status').textContent);
   while (shown() < value) press('One more');
   while (shown() > value) press('One less');
@@ -71,7 +74,7 @@ test('the card stays hidden between turns, and the first bid stays secret', () =
   go(`Hand over to ${SECOND}`);
   expect(heading()).toBe(`Are you ready, ${SECOND}?`);
   expect(boards()).toBe(0);
-  go('I’m ready');
+  ready();
   expect(boards()).toBe(2);
   expect(stat('Time')).toBe('0:40');
   expect(stat('Bid')).toBe('–');
@@ -91,7 +94,7 @@ test.each([
   fireEvent.click(screen.getByRole('radio', { name: difficulty }));
   expect(screen.getByRole<HTMLInputElement>('radio', { name: label }).checked).toBe(true);
   press('Start match');
-  go('I’m ready');
+  ready();
   expect(stat('Time')).toBe(time);
 });
 
@@ -101,7 +104,7 @@ test('a longer study time is kept whatever the difficulty', () => {
   fireEvent.click(screen.getByRole('radio', { name: '2 min' }));
   fireEvent.click(screen.getByRole('radio', { name: 'Hard' }));
   press('Start match');
-  go('I’m ready');
+  ready();
   expect(stat('Time')).toBe('2:00');
 });
 
@@ -116,7 +119,7 @@ test('the lower bid plays, wins the point, and that player goes on to the next c
     `${FIRST}${cost + 1} moves in 1.0 s`,
     `${SECOND}${cost} moves in 1.0 s`,
   ]);
-  go('I’m ready');
+  ready();
   solveCard();
   expect(screen.getByText(`${SECOND}’s point`)).toBeTruthy();
   expect(stat(SECOND)).toBe('1/6');
@@ -133,7 +136,7 @@ test('of two equal bids, the faster one plays, after another handover', () => {
   expect(boards()).toBe(0);
   go(`Hand over to ${FIRST}`);
   expect(heading()).toBe(`${FIRST}, you play`);
-  go('I’m ready');
+  ready();
   expect(screen.getByText(`${FIRST}: ${cost} moves`)).toBeTruthy();
 });
 
@@ -141,17 +144,16 @@ test('the player who missed a result sees it first, with the moves, before the c
   startMatch();
   studyAndBid(cost);
   go(`Hand over to ${SECOND}`);
-  go('I’m ready');
+  ready();
   go('Pass');
   go(`Hand over to ${FIRST}`);
-  go('I’m ready');
+  ready();
   solveCard();
   go('Next card');
-  go('I’m ready');
+  ready();
   go('Pass');
   go(`Hand over to ${SECOND}`);
-  go('Show me the last card');
-  expect(screen.getByText(`${FIRST}’s point`)).toBeTruthy();
+  expect(screen.getByText(`Last card: ${FIRST}’s point`)).toBeTruthy();
   expect(screen.queryByText('Time')).toBeNull();
   press('Show moves');
   expect(screen.getByText(`Step 0 of ${cost}`)).toBeTruthy();
@@ -159,13 +161,13 @@ test('the player who missed a result sees it first, with the moves, before the c
   expect(screen.getByText(`Step ${cost} of ${cost}`)).toBeTruthy();
   press('Done');
   wait(60_000);
-  go('I’m ready');
+  go(`${SECOND} is ready`);
   expect(stat('Time')).toBe('0:40');
 });
 
 test('running out of time counts as a pass, even with the app closed', () => {
   const { unmount } = startMatch();
-  go('I’m ready');
+  ready();
   wait(10_000);
   unmount();
   vi.setSystemTime(Date.now() + 5000);
@@ -175,7 +177,7 @@ test('running out of time counts as a pass, even with the app closed', () => {
   wait(25_100);
   expect(heading()).toBe('Time’s up');
   go(`Hand over to ${SECOND}`);
-  go('I’m ready');
+  ready();
   go('Pass');
   expect(screen.getByText('No point')).toBeTruthy();
   expect(stat(FIRST)).toBe('0/6');
@@ -184,9 +186,9 @@ test('running out of time counts as a pass, even with the app closed', () => {
 
 test('a second tap does not carry on to the next screen', () => {
   startMatch();
-  press('I’m ready');
+  press(`${FIRST} is ready`);
   expect(boards()).toBe(0);
-  go('I’m ready');
+  ready();
   press('Bid');
   press('Pass');
   expect(boards()).toBe(2); // still studying
@@ -197,7 +199,7 @@ test('a match can be played to the end and looked back on', () => {
   for (let turns = 0; turns < 100 && !screen.queryByText(/ wins!$/); turns++) {
     wait(800);
     const names = screen.getAllByRole('button').map((b) => b.textContent ?? '');
-    const label = [/^Hand over/, /^Yes, give up/, /^Give up/, /^Bid$/, /^I’m ready$/, /^Show me/, /^See final/, /^Next card/]
+    const label = [/^Hand over/, /^Yes, give up/, /^Give up/, /^Bid$/, / is ready$/, /^See final/, /^Next card/]
       .map((pattern) => names.find((name) => pattern.test(name)))
       .find((name) => name !== undefined);
     press(label!);
@@ -209,6 +211,13 @@ test('a match can be played to the end and looked back on', () => {
   go('See final score');
   press('New game');
   expect(screen.queryByText(/Resume/)).toBeNull();
+});
+
+test('the computer opponents are grouped apart from the other choices', () => {
+  render(<App />);
+  const group = screen.getByRole('group', { name: 'Against the computer' });
+  const names = within(group).getAllByRole('radio').map((radio) => radio.parentElement?.textContent);
+  expect(names).toEqual(['Novice', 'Club', 'Master']);
 });
 
 test('names are never empty or the same', () => {

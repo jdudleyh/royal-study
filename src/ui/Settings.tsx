@@ -19,6 +19,8 @@ import { UpdatePrompt } from './UpdatePrompt';
 const OPPONENTS: readonly Choice<Opponent>[] = [
   { value: 'none', label: 'Solo' },
   { value: 'friend', label: 'Two players' },
+];
+const COMPUTERS: readonly Choice<Opponent>[] = [
   { value: 'novice', label: SKILL_NAMES.novice },
   { value: 'club', label: SKILL_NAMES.club },
   { value: 'master', label: SKILL_NAMES.master },
@@ -141,7 +143,7 @@ export function Settings(props: Props) {
         <button type="button" className="resume" onClick={() => onResumeDuel(savedDuel)}>
           <strong>Resume match</strong>
           <span>
-            {SKILL_NAMES[savedDuel.skill]}, {savedDuel.state.scores.join('–')}
+            Computer: {SKILL_NAMES[savedDuel.skill]}, {savedDuel.state.scores.join('–')}
           </span>
         </button>
       )}
@@ -159,8 +161,9 @@ export function Settings(props: Props) {
       )}
       <form onSubmit={start}>
         <Choices
-          legend="Play solo, with a friend or against the computer"
+          legend="Who’s playing?"
           choices={OPPONENTS}
+          group={{ legend: 'Against the computer', choices: COMPUTERS }}
           value={opponent}
           onChange={setOpponent}
         />

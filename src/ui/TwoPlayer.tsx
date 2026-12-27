@@ -226,6 +226,8 @@ export function TwoPlayer({ initial, haptics, onLeave }: Props) {
     const name = names[turn];
     const bids = phase === 'executing' && <Bids round={round} names={names} />;
     if (changesHands && !confirmed) {
+      // With a last card to see, the handover leads straight to it (`recap`).
+      const seesLastCard = phase !== 'executing' && history.length > 0;
       const timedOut = actionLog.at(-1)?.type === 'timeout';
       return (
         <>
@@ -235,7 +237,9 @@ export function TwoPlayer({ initial, haptics, onLeave }: Props) {
             title={phase === 'executing' ? `${name} plays` : timedOut ? 'Time’s up' : 'Answer saved'}
             button={`Hand over to ${name}`}
             ready={settled}
-            onContinue={() => setConfirmedAt(actionLog.length)}
+            onContinue={() =>
+              seesLastCard ? dispatch({ type: 'handOver' }) : setConfirmedAt(actionLog.length)
+            }
           >
             {bids || (
               <p>
@@ -248,16 +252,11 @@ export function TwoPlayer({ initial, haptics, onLeave }: Props) {
         </>
       );
     }
-    let button = 'I’m ready';
     let onContinue = study;
     let note = `You have ${studySeconds} seconds to study the card and bid. The clock starts when you tap.`;
     if (phase === 'executing') {
       onContinue = startPlaying;
       note = `Solve it in ${countMoves(playingBid(round)?.value ?? 0)} or fewer.`;
-    } else if (changesHands && history.length > 0) {
-      button = 'Show me the last card';
-      onContinue = () => dispatch({ type: 'handOver' });
-      note = 'First, see how the last card ended. Your study time hasn’t started.';
     }
     return (
       <>
@@ -265,7 +264,7 @@ export function TwoPlayer({ initial, haptics, onLeave }: Props) {
           key="take"
           hud={hud}
           title={phase === 'executing' ? `${name}, you play` : `Are you ready, ${name}?`}
-          button={button}
+          button={`${name} is ready`}
           ready={settled}
           onContinue={onContinue}
         >
@@ -313,24 +312,25 @@ export function TwoPlayer({ initial, haptics, onLeave }: Props) {
   } else if (result) {
     const { winner, movesUsed, optimal } = result;
     const nextLabel = isHiddenDecided(state) ? 'See final score' : 'Next card';
+    const title = winner === null ? 'No point' : `${names[winner]}’s point`;
     actions = (
       <ResultSheet
         key={recap ? 'recap' : 'result'}
         won={winner !== null}
-        title={winner === null ? 'No point' : `${names[winner]}’s point`}
+        title={unseen ? `Last card: ${title}` : title}
         movesUsed={movesUsed}
         bid={playingBid(round)?.value ?? null}
         optimal={optimal}
         level={level}
         puzzle={{ from: round.startBoard, target: round.target }}
-        nextLabel={unseen ? 'I’m ready' : nextLabel}
+        nextLabel={unseen ? `${names[turn]} is ready` : nextLabel}
         ready={settled}
         onShowSolution={replay.open}
         onShowMoves={recap && round.steps.length > 0 ? replay.openPlayed : undefined}
         onNext={next}
       >
         <p>{explain(round, names)}</p>
-        {unseen && <p>Your study time starts when you tap “I’m ready”.</p>}
+        {unseen && <p>Your study time starts with the next card.</p>}
         {beatsOptimal(round) && <SolverBugBadge />}
       </ResultSheet>
     );

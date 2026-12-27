@@ -139,7 +139,7 @@ each other's bid. Matches against the computer keep the race.
 
 **Bidding**
 1. A random player goes first on the first card. After that, whoever has the device goes first.
-2. The first player taps "I'm ready", which shows the board and the card and starts their study
+2. The first player taps "[name] is ready", which shows the board and the card and starts their study
    time. They bid a number of moves, or pass. Running out of time counts as a pass. The time
    they took to bid is recorded. Study time follows the chosen card difficulty: 30 s for easy,
    40 s for medium, 50 s for hard. For "any" it is always 40 s, so the clock doesn't give away
@@ -164,10 +164,11 @@ each other's bid. Matches against the computer keep the race.
 - A handover takes two taps: the player holding the device confirms they are ready to hand it
   to the other player by name, then the other player confirms they have it.
 - The board and the card are hidden during a handover. A new card is never shown until the
-  player about to study it taps "I'm ready".
+  player about to study it taps "[name] is ready".
 - Whoever has the device when a round ends sees the result first and goes first on the next
-  card. The other player sees that result when they next get the device, before the new card,
-  and can step through the moves played. Their study time starts only when they tap "I'm ready".
+  card. For the other player, the handover leads straight to that result, before the new card,
+  and they can step through the moves played. Their study time starts only when they tap
+  "[name] is ready" there.
 - Once a card has been shown, study time keeps running even if the app is closed or reloaded.
 
 ### Bonus challenge (any level, later)

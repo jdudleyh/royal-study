@@ -272,22 +272,22 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       const title = await page.getByRole('heading').textContent();
       const [first, second] = title!.includes(ONE) ? [ONE, TWO] : [TWO, ONE];
       await screenshot('1-ready');
-      await press(button('I’m ready'));
+      await press(button(`${first} is ready`));
       await expect(button('Bid')).toBeEnabled();
       await screenshot('2-bid');
       await press(button('Bid'));
       await expect(button(`Hand over to ${second}`)).toBeEnabled();
       await screenshot('3-hand-over');
       await press(button(`Hand over to ${second}`));
-      await press(button('I’m ready'));
+      await press(button(`${second} is ready`));
       await press(button('Pass'));
       await expect(page.getByRole('heading', { name: `${first} plays` })).toBeVisible();
       await expect(button(`Hand over to ${first}`)).toBeEnabled();
       await screenshot('4-bids');
       await press(button(`Hand over to ${first}`));
-      await expect(button('I’m ready')).toBeEnabled();
+      await expect(button(`${first} is ready`)).toBeEnabled();
       await screenshot('5-you-play');
-      await press(button('I’m ready'));
+      await press(button(`${first} is ready`));
       await screenshot('6-play');
       // Any one move, so there is something to step through afterward.
       for (const piece of await page.locator('.board .square[aria-pressed]').all()) {
@@ -301,11 +301,10 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await expect(button('Next card')).toBeEnabled();
       await screenshot('7-result');
       await press(button('Next card'));
-      await press(button('I’m ready'));
+      await press(button(`${first} is ready`));
       await press(button('Pass'));
       await press(button(`Hand over to ${second}`));
-      await press(button('Show me the last card'));
-      await expect(button('I’m ready')).toBeEnabled();
+      await expect(button(`${second} is ready`)).toBeEnabled();
       await screenshot('8-recap');
       await press(button('Show moves'));
       await press(button('Next step'));

@@ -918,6 +918,14 @@ legend,
   font-weight: 600;
 }
 
+.choice-group {
+  margin-top: 12px;
+}
+
+.choice-group legend {
+  font-weight: 400;
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;
