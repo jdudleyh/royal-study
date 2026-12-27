@@ -6,6 +6,8 @@ import type { Difficulty, Level, Mode, Settings as GameSettings } from '../engin
 import { loadBugReports } from './bugReports';
 import { Choices } from './Choices';
 import type { Choice } from './Choices';
+import { loadComputerRecord } from './computerRecord';
+import { ComputerRecordTable } from './ComputerRecordTable';
 import { Guide } from './Guide';
 import { HomeScreenHelp } from './HomeScreenHelp';
 import { MAX_NAME_LENGTH } from './persistence';
@@ -101,6 +103,7 @@ export function Settings(props: Props) {
   const [seed, setSeed] = useState(randomSeed);
   const [bugReports] = useState(loadBugReports);
   const [stats] = useState(loadStats);
+  const [computerRecord] = useState(loadComputerRecord);
   const [guideOpen, setGuideOpen] = useState(false);
   const [homeScreenOpen, setHomeScreenOpen] = useState(false);
 
@@ -276,6 +279,7 @@ export function Settings(props: Props) {
         </button>
       </form>
       <StatsTable stats={stats} />
+      <ComputerRecordTable record={computerRecord} />
       {guideOpen && <Guide onClose={() => setGuideOpen(false)} />}
       {bugReports.length > 0 && (
         <details className="bug-reports">

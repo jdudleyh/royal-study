@@ -2,10 +2,13 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { computerPlan } from '../../src/engine/computer';
 import type { Skill } from '../../src/engine/computer';
-import { DEFAULT_DUEL_SETTINGS, createDuel } from '../../src/engine/duel';
+import { DEFAULT_DUEL_SETTINGS, applyDuelAction, createDuel } from '../../src/engine/duel';
+import type { DuelAction } from '../../src/engine/duel';
 import { solve } from '../../src/engine/solver';
 import { App } from '../../src/ui/App';
+import { loadComputerRecord } from '../../src/ui/computerRecord';
 import { squareName } from '../../src/ui/notation';
+import { saveDuel } from '../../src/ui/persistence';
 import { SKILL_NAMES } from '../../src/ui/skills';
 
 // Presses faster than any person; tests/ui/accidentalTaps.test.tsx covers the real thing.
@@ -146,7 +149,7 @@ test('a match survives a reload, beside a solo game', () => {
   expect(screen.getByRole('button', { name: /Resume match/ })).toBeTruthy();
 });
 
-test('ends at 6 points', () => {
+test('ends at 6 points, and counts as one loss, even when reopened', () => {
   startMatch('novice');
   for (let card = 1; card <= 6; card++) {
     setBid(1);
@@ -154,10 +157,51 @@ test('ends at 6 points', () => {
     wait(15);
     press('Give up');
     press('Yes, give up');
-    press(card < 6 ? 'Next card' : 'See final score');
+    if (card < 6) press('Next card');
   }
+  expect(loadComputerRecord().novice).toEqual({ won: 0, lost: 1 });
+  cleanup();
+  render(<App />);
+  press(/^Resume match/);
+  press('See final score');
   expect(screen.getByText('The computer wins')).toBeTruthy();
   expect(screen.getByText('0–6')).toBeTruthy();
   press('New game');
   expect(screen.queryByRole('button', { name: /Resume match/ })).toBeNull();
+  expect(loadComputerRecord().novice).toEqual({ won: 0, lost: 1 });
+  expect(screen.getByRole('region', { name: 'Your matches against the computer' })).toBeTruthy();
+  expect(screen.getByRole('row', { name: 'Novice 0 1' })).toBeTruthy();
+  expect(screen.queryByRole('row', { name: /^Club/ })).toBeNull();
+});
+
+test('beating the computer counts as a win', () => {
+  startMatch('master');
+  let state = duel;
+  const apply = (action: DuelAction) => {
+    const next = applyDuelAction(state, action);
+    if (next.ok) state = next.state;
+    return next.ok;
+  };
+  // Five wins, played by the engine and saved; the last one is played here.
+  while (state.scores[0] < 5) {
+    const plan = solve(state.board, state.round.target, 1);
+    expect(apply({ type: 'call', player: 0, value: plan.cost })).toBe(true);
+    expect(apply({ type: 'pass', player: 1 })).toBe(true);
+    for (const { piece, to } of plan.moves) apply({ type: 'move', player: 0, piece, to });
+    expect(apply({ type: 'nextRound' })).toBe(true);
+  }
+  cleanup();
+  saveDuel({ state, skill: 'master', deadline: null });
+  render(<App />);
+  press(/^Resume match/);
+  const plan = solve(state.board, state.round.target, 1);
+  setBid(plan.cost);
+  press('Call it');
+  wait(15);
+  expect(loadComputerRecord().master).toEqual({ won: 0, lost: 0 });
+  for (const { from, to } of plan.moves) {
+    press(new RegExp(`^${squareName(from)},`));
+    press(new RegExp(`^${squareName(to)},`));
+  }
+  expect(loadComputerRecord().master).toEqual({ won: 1, lost: 0 });
 });

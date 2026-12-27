@@ -10,6 +10,7 @@ import { AnswerPanel, ComputerStatus, TurnBanner } from './DuelActions';
 import { DuelHUD } from './DuelHUD';
 import { DuelOver } from './DuelOver';
 import { COMPUTER, YOU } from './duelPlayers';
+import { recordMatch } from './computerRecord';
 import { GameLayout } from './GameLayout';
 import { Menu } from './Menu';
 import { saveDuel } from './persistence';
@@ -119,6 +120,15 @@ export function Duel({ initial, haptics, onLeave }: Props) {
     const { seed, actionLog, history } = state;
     reportBug({ source: `duel${seed}-L${level}`, seed, card: history.length, movesUsed, optimal, settings, actionLog });
   }, [beatOptimal, level, round.result, settings, state]);
+
+  // Counted with the deciding point, so leaving before the final score changes nothing.
+  // Reopening a match already decided counts nothing.
+  const counted = useRef(isDuelDecided(initial.state));
+  useEffect(() => {
+    if (counted.current || !isDuelDecided(state)) return;
+    counted.current = true;
+    recordMatch(skill, state.scores[YOU] > state.scores[COMPUTER]);
+  }, [skill, state]);
 
   const last = state.actionLog.at(-1);
   const feltActions = useRef(state.actionLog.length);

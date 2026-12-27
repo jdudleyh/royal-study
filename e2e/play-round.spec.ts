@@ -172,6 +172,8 @@ for (const { name, width, height, touch } of VIEWPORTS) {
         const big = { games: 128, rounds: 1280, points: 1280, perfectReads: 640, solved: 1100 };
         const tally = { ...big, extraMoves: 1430, streak: 0, bestStreak: 42 };
         localStorage.setItem(key, JSON.stringify({ ...stats, 1: tally, 2: tally, all: tally }));
+        const record = { novice: { won: 12, lost: 3 }, master: { won: 0, lost: 4 } };
+        localStorage.setItem('royal-study/computer-record', JSON.stringify(record));
       });
       await page.reload();
       await expect(page.getByText('Your stats')).toBeVisible();
