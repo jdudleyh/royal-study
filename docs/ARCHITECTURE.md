@@ -21,6 +21,7 @@ src/
     Duel.tsx           a match against the computer (DuelHUD, DuelActions, DuelOver);
                        useComputerPlayer.ts gives the computer its pace
     usePieceSelection.ts, useSolutionReplay.ts, ResultSheet.tsx   shared by Game and Duel
+    useSettled.ts      ignores bids for a moment after the buttons change
     GameLayout.tsx     the game screen's grid; stacked vs side by side is in styles.css
     Board.tsx          3x3 board, tap-tap, drag as a bonus
     Pieces.tsx         SVG pieces, shared by the board and the card

@@ -8,6 +8,9 @@ import { App } from '../../src/ui/App';
 import { squareName } from '../../src/ui/notation';
 import { SKILL_NAMES } from '../../src/ui/skills';
 
+// Presses faster than any person; tests/ui/accidentalTaps.test.tsx covers the real thing.
+vi.mock('../../src/ui/useSettled', () => ({ useSettled: () => true }));
+
 const SEED = 42;
 const duel = createDuel(DEFAULT_DUEL_SETTINGS, SEED);
 const { cost, moves } = solve(duel.board, duel.round.target, 1);
@@ -57,6 +60,7 @@ test('the computer calls when it is ready, and plays its number if you pass', ()
   wait(1.1);
   expect(stat('Its bid')).toBe(String(estimate));
   expect(stat('Time')).toBe('1:00');
+  expect(screen.getByText(`The computer calls ${estimate}`)).toBeTruthy();
   press('Pass');
   watch();
   expect(screen.getByText('Computer’s point')).toBeTruthy();
@@ -95,6 +99,9 @@ test('master lets the optimal call stand but beats a higher one', () => {
   press('Call it');
   expect(screen.getByText(/The computer is deciding/)).toBeTruthy();
   wait(15);
+  const turn = `Your turn: ${cost} moves`;
+  expect(screen.getByRole('status').textContent).toBe(turn);
+  expect(screen.getByText('The computer passes').nextSibling?.textContent).toBe(turn);
   solveCard();
   expect(screen.getByText('Your point')).toBeTruthy();
 

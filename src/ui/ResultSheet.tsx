@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { Level, Puzzle } from '../engine/types';
 import { ShareButton } from './ShareButton';
@@ -13,12 +14,20 @@ type Props = Readonly<{
   level: Level;
   puzzle: Puzzle;
   nextLabel: string;
+  /** False just after the round ended, against taps meant for the buttons it covers. */
+  ready: boolean;
   onShowSolution: () => void;
   onNext: () => void;
 }>;
 
 /** How a round ended; slides over the board. */
 export function ResultSheet(props: Props) {
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const { ready } = props;
+  useEffect(() => {
+    if (ready) nextButton.current?.focus({ preventScroll: true });
+  }, [ready]);
+
   return (
     <section className={props.won ? 'result won' : 'result'} aria-label="Round result">
       <header>
@@ -46,7 +55,13 @@ export function ResultSheet(props: Props) {
         <button type="button" onClick={props.onShowSolution}>
           Show solution
         </button>
-        <button type="button" className="primary" autoFocus onClick={props.onNext}>
+        <button
+          ref={nextButton}
+          type="button"
+          className="primary"
+          disabled={!ready}
+          onClick={props.onNext}
+        >
           {props.nextLabel}
         </button>
       </div>

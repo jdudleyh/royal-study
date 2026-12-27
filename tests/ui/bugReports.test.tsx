@@ -9,6 +9,9 @@ import { App } from '../../src/ui/App';
 import { loadBugReports } from '../../src/ui/bugReports';
 import { squareName } from '../../src/ui/notation';
 
+// Presses faster than any person; tests/ui/accidentalTaps.test.tsx covers the real thing.
+vi.mock('../../src/ui/useSettled', () => ({ useSettled: () => true }));
+
 const solver = vi.hoisted(() => ({ error: 0 }));
 
 // Lets a test make the solver overestimate, so that good play beats "optimal".

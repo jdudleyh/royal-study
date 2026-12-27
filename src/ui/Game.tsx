@@ -18,6 +18,7 @@ import { RoundResult } from './RoundResult';
 import { TargetCard } from './TargetCard';
 import { studyDeadline } from './studyDeadline';
 import { usePieceSelection } from './usePieceSelection';
+import { useSettled } from './useSettled';
 import { useSolutionReplay } from './useSolutionReplay';
 import { useStatsRecorder } from './useStatsRecorder';
 import { useStudyTimer } from './useStudyTimer';
@@ -41,6 +42,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
   const { phase, board, round, settings } = state;
   const studying = phase === 'studying';
   const executing = phase === 'executing';
+  const settled = useSettled(`${phase} ${state.history.length}`);
 
   const pieces = usePieceSelection(board, executing, (piece, to) =>
     dispatch({ type: 'move', piece, to }),
@@ -88,6 +90,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
   }
 
   function lockInBid() {
+    if (!settled) return;
     dispatch({ type: 'bid', value: bid });
   }
 
@@ -101,6 +104,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
   }
 
   function nextRound() {
+    if (!settled) return;
     if (settings.puzzle) {
       forgetPuzzleGame();
       leave();
@@ -157,7 +161,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
 
   let actions = null;
   if (studying) {
-    actions = <BidPanel value={bid} label="Lock in bid" onChange={setBid} onConfirm={lockInBid} />;
+    actions = <BidPanel value={bid} label="Lock in bid" ready={settled} onChange={setBid} onConfirm={lockInBid} />;
   } else if (executing) {
     actions = (
       <PlayActions
@@ -185,6 +189,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
         isPuzzle={settings.puzzle !== null}
         isLast={isGameDecided(state)}
         isSolverBug={beatsOptimal(state)}
+        ready={settled}
         onShowSolution={replay.open}
         onNext={nextRound}
       />

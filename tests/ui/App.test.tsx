@@ -9,6 +9,9 @@ import type { GameState, Square } from '../../src/engine/types';
 import { App } from '../../src/ui/App';
 import { PIECE_NAMES, squareName } from '../../src/ui/notation';
 
+// Presses faster than any person; tests/ui/accidentalTaps.test.tsx covers the real thing.
+vi.mock('../../src/ui/useSettled', () => ({ useSettled: () => true }));
+
 const SEED = 42;
 const LEVEL_NAMES = { 1: /^1:/, 2: /^2:/, 3: /^3:/ } as const;
 

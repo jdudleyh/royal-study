@@ -6,7 +6,7 @@ import type { TransformOp } from '../engine/types';
 import { BidPanel } from './BidPanel';
 import { Board } from './Board';
 import { reportBug } from './bugReports';
-import { AnswerPanel, ComputerStatus } from './DuelActions';
+import { AnswerPanel, ComputerStatus, TurnBanner } from './DuelActions';
 import { DuelHUD } from './DuelHUD';
 import { DuelOver } from './DuelOver';
 import { COMPUTER, YOU } from './duelPlayers';
@@ -22,6 +22,7 @@ import { SKILL_NAMES } from './skills';
 import { TargetCard } from './TargetCard';
 import { useComputerPlayer } from './useComputerPlayer';
 import { usePieceSelection } from './usePieceSelection';
+import { useSettled } from './useSettled';
 import { useSolutionReplay } from './useSolutionReplay';
 import { useStudyTimer } from './useStudyTimer';
 
@@ -43,6 +44,27 @@ function explain(round: DuelRound): string {
     return isYou ? `You didn’t solve it in ${bid.value}.` : `It didn’t solve it in ${bid.value}.`;
   }
   return isYou ? 'You kept your bid.' : 'The computer kept its bid.';
+}
+
+/** What to announce after the computer's bidding, or null. */
+function announcement({ actionLog, round }: DuelState): { title: string; detail: string } | null {
+  const last = actionLog.at(-1);
+  if (!last || !('player' in last) || last.player !== COMPUTER) return null;
+  switch (last.type) {
+    case 'call':
+      return { title: `The computer calls ${last.value}`, detail: 'Challenge or pass?' };
+    case 'challenge':
+      return { title: 'The computer challenges', detail: `It plays ${last.value}` };
+    case 'pass':
+      return { title: 'The computer passes', detail: `Your turn: ${movesLeft(round)}` };
+    default:
+      return null;
+  }
+}
+
+function movesLeft(round: DuelRound): string {
+  const left = (activeBid(round)?.value ?? 0) - round.steps.length;
+  return `${left} ${left === 1 ? 'move' : 'moves'}${round.steps.length > 0 ? ' left' : ''}`;
 }
 
 type Props = Readonly<{
@@ -67,6 +89,7 @@ export function Duel({ initial, haptics, onLeave }: Props) {
   const active = activeBid(round);
   const youExecute = phase === 'executing' && active?.player === YOU;
   const mustAnswer = phase === 'answering' && round.call?.player === COMPUTER;
+  const settled = useSettled(`${phase} ${state.history.length}`);
   const beatOptimal =
     round.result?.outcome === 'matched' && round.result.movesUsed < round.result.optimal;
 
@@ -78,9 +101,8 @@ export function Duel({ initial, haptics, onLeave }: Props) {
   const playComputer = useCallback(
     (action: DuelAction) => {
       dispatch(action);
-      if (action.type !== 'call') return;
-      setDeadline(Date.now() + answerSeconds * 1000);
-      if (haptics) vibrate(60);
+      if (action.type === 'call') setDeadline(Date.now() + answerSeconds * 1000);
+      if (haptics && (action.type === 'call' || action.type === 'pass')) vibrate(60);
     },
     [answerSeconds, haptics],
   );
@@ -109,7 +131,9 @@ export function Duel({ initial, haptics, onLeave }: Props) {
   }, [haptics, last, phase, state.actionLog.length]);
 
   const transform = (op: TransformOp) => dispatch({ type: 'transform', player: YOU, op });
-  const call = () => dispatch({ type: 'call', player: YOU, value: bid });
+  const call = () => {
+    if (settled) dispatch({ type: 'call', player: YOU, value: bid });
+  };
   const leave = () => onLeave({ state, skill, deadline });
 
   function giveUp() {
@@ -129,6 +153,7 @@ export function Duel({ initial, haptics, onLeave }: Props) {
   }
 
   function nextRound() {
+    if (!settled) return;
     dispatch({ type: 'nextRound' });
     setRoundStart(Date.now());
     setDeadline(null);
@@ -170,11 +195,12 @@ export function Duel({ initial, haptics, onLeave }: Props) {
 
   let actions;
   if (studying) {
-    actions = <BidPanel value={bid} label="Call it" onChange={setBid} onConfirm={call} />;
+    actions = <BidPanel value={bid} label="Call it" ready={settled} onChange={setBid} onConfirm={call} />;
   } else if (mustAnswer && round.call) {
     actions = (
       <AnswerPanel
         call={round.call.value}
+        ready={settled}
         onChallenge={(value) => dispatch({ type: 'challenge', player: YOU, value })}
         onPass={() => dispatch({ type: 'pass', player: YOU })}
       />
@@ -182,7 +208,15 @@ export function Duel({ initial, haptics, onLeave }: Props) {
   } else if (phase === 'answering') {
     actions = <ComputerStatus text={`You called ${round.call?.value}. The computer is deciding…`} />;
   } else if (youExecute) {
-    actions = <PlayActions showUndo={false} canUndo={false} onUndo={() => undefined} onGiveUp={giveUp} />;
+    actions = (
+      <PlayActions
+        message={`Your turn: ${movesLeft(round)}`}
+        showUndo={false}
+        canUndo={false}
+        onUndo={() => undefined}
+        onGiveUp={giveUp}
+      />
+    );
   } else if (phase === 'executing') {
     const text = round.challenge
       ? `The computer says ${active?.value}, and plays.`
@@ -209,6 +243,7 @@ export function Duel({ initial, haptics, onLeave }: Props) {
         level={level}
         puzzle={{ from: round.startBoard, target: round.target }}
         nextLabel={isDuelDecided(state) ? 'See final score' : 'Next card'}
+        ready={settled}
         onShowSolution={replay.open}
         onNext={nextRound}
       >
@@ -219,6 +254,7 @@ export function Duel({ initial, haptics, onLeave }: Props) {
   }
 
   const { frame } = replay;
+  const news = announcement(state);
   return (
     <>
       <GameLayout
@@ -244,6 +280,7 @@ export function Duel({ initial, haptics, onLeave }: Props) {
           />
         }
         actions={actions}
+        banner={news && <TurnBanner key={state.actionLog.length} {...news} />}
       />
       {menuOpen && (
         <Menu

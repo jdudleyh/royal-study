@@ -132,6 +132,7 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       }
 
       await expect(page.getByText('Solved: 1 point')).toBeVisible();
+      await expect(button('Next card')).toBeEnabled();
       await screenshot('3-result');
       expect(await boardBox()).toEqual(boardAtStart); // nothing may jump mid-round
 
@@ -178,7 +179,8 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await press(button('Start match'));
       const boardAtStart = await boardBox();
       await page.clock.fastForward(150_000);
-      await expect(button('Challenge')).toBeVisible();
+      await page.clock.fastForward(1000);
+      await expect(button('Challenge')).toBeEnabled();
       await screenshot('7-answer');
       expect(await boardBox()).toEqual(boardAtStart);
       await press(button('Pass'));
@@ -186,8 +188,20 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await screenshot('8-watching');
       await press(button('Skip'));
       await expect(page.getByText('Computer’s point')).toBeVisible();
+      await page.clock.fastForward(1000);
+      await expect(button('Next card')).toBeEnabled();
       await screenshot('9-duel-result');
       expect(await boardBox()).toEqual(boardAtStart);
+
+      await press(button('Next card'));
+      await page.clock.fastForward(1000);
+      for (let bid = 6; bid > 1; bid--) await press(button('One less'));
+      await press(button('Call it'));
+      await page.clock.fastForward(15_000);
+      await expect(page.getByRole('status').filter({ hasText: 'Your turn: 1 move' })).toBeVisible();
+      await expect(page.getByText('The computer passes')).toBeVisible();
+      await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-10-your-turn.png` });
+      await screenshot('11-your-turn-after');
     });
 
     test('opens a shared puzzle', async ({ page }, { project }) => {
@@ -198,6 +212,7 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await press(button('Give up'));
       await press(button('Yes, give up'));
       await expect(button('Share')).toBeVisible();
+      await expect(button('Done')).toBeEnabled();
       await page.waitForFunction(() => document.getAnimations().length === 0);
       expect(await layoutProblems(page)).toEqual([]);
       await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-6-puzzle.png` });

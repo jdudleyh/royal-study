@@ -7,6 +7,8 @@
   --line: #b4c2c7;
   --accent: #b3470f;
   --on-accent: #ffffff;
+  --commit: #1f5566;
+  --on-commit: #ffffff;
   --danger: #a8202b;
   --square-light: #cfdde0;
   --square-dark: #5b8290;
@@ -31,6 +33,8 @@
   --line: #42535b;
   --accent: #f0915a;
   --on-accent: #1a0f08;
+  --commit: #93cbdc;
+  --on-commit: #0b1a20;
   --danger: #ff8b8b;
   --square-light: #7d97a0;
   --square-dark: #34505b;
@@ -99,6 +103,13 @@ button.primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* Makes a bid. Unlike the orange buttons that only move on, so the two aren't confused. */
+button.commit {
+  border-color: var(--commit);
+  background: var(--commit);
+  color: var(--on-commit);
 }
 
 button.danger {
@@ -244,6 +255,32 @@ button.danger {
   -webkit-touch-callout: none;
 }
 
+/* It's your turn to move pieces. */
+.board.active {
+  box-shadow: 0 0 0 5px var(--accent);
+}
+
+.turn-banner {
+  z-index: 3;
+  display: grid;
+  grid-area: board;
+  place-self: center;
+  padding: 14px 24px;
+  border: 3px solid var(--accent);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0; /* once the animation is over */
+  animation: turn-banner 2400ms ease-out;
+}
+
+.turn-banner strong {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
 .light {
   background: var(--square-light);
 }
@@ -374,17 +411,23 @@ button.danger {
   padding: 0 8px;
 }
 
-.computer-status {
+.with-message {
   align-items: center;
 }
 
-.computer-status p {
+.with-message p {
   flex: 1;
   font-weight: 600;
   line-height: 1.25;
 }
 
-.actions.computer-status > button {
+.with-message .your-turn {
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.actions.with-message > button {
   flex: none;
 }
 
@@ -478,6 +521,19 @@ button.danger {
   font-size: 24px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes turn-banner {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  8%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes sheet {

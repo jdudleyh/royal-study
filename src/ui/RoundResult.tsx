@@ -12,6 +12,7 @@ type Props = Readonly<{
   isLast: boolean;
   /** Solved in fewer moves than "optimal", which should be impossible. */
   isSolverBug: boolean;
+  ready: boolean;
   onShowSolution: () => void;
   onNext: () => void;
 }>;
@@ -32,7 +33,7 @@ function explain({ bid, usedUndo }: Round, { outcome, movesUsed, point, bidTooHi
 }
 
 export function RoundResult(props: Props) {
-  const { round, result, level, isPuzzle, isLast, isSolverBug, onShowSolution, onNext } = props;
+  const { round, result, level, isPuzzle, isLast, isSolverBug, ready, onShowSolution, onNext } = props;
   const [title, detail] = explain(round, result);
   const puzzle = { from: round.startBoard, target: round.target };
   const nextLabel = isPuzzle ? 'Done' : isLast ? 'See final score' : 'Next card';
@@ -46,6 +47,7 @@ export function RoundResult(props: Props) {
       level={level}
       puzzle={puzzle}
       nextLabel={nextLabel}
+      ready={ready}
       onShowSolution={onShowSolution}
       onNext={onNext}
     >

@@ -6,9 +6,11 @@ type Props = Readonly<{
   canUndo: boolean;
   onUndo: () => void;
   onGiveUp: () => void;
+  /** Says it's your turn, beside the buttons. */
+  message?: string;
 }>;
 
-export function PlayActions({ showUndo, canUndo, onUndo, onGiveUp }: Props) {
+export function PlayActions({ showUndo, canUndo, onUndo, onGiveUp, message }: Props) {
   const [confirming, setConfirming] = useState(false);
 
   if (confirming) {
@@ -24,7 +26,8 @@ export function PlayActions({ showUndo, canUndo, onUndo, onGiveUp }: Props) {
     );
   }
   return (
-    <div className="actions">
+    <div className={message ? 'actions with-message' : 'actions'}>
+      {message && <p className="your-turn" role="status">{message}</p>}
       {showUndo && (
         <button type="button" disabled={!canUndo} title="Undo (U)" onClick={onUndo}>
           Undo

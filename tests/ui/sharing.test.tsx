@@ -7,6 +7,9 @@ import { App } from '../../src/ui/App';
 import { squareName } from '../../src/ui/notation';
 import { loadStats } from '../../src/ui/stats';
 
+// Presses faster than any person; tests/ui/accidentalTaps.test.tsx covers the real thing.
+vi.mock('../../src/ui/useSettled', () => ({ useSettled: () => true }));
+
 const { board: from, round } = createGame(DEFAULT_SETTINGS, 5);
 const puzzle = { from, target: round.target };
 const { cost, moves } = solve(from, round.target, 1);
