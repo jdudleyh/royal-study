@@ -132,6 +132,42 @@ target. Only the very first card of a game is used to *set up* the board.
 - *Club:* 0–2 above optimal; challenges whenever its own number is lower than the call.
 - *Master:* the optimal count, quickly; challenges every call above it.
 
+### Two players on one device: hidden bids
+**[HOUSE]** This whole section is ours. The published race (above) doesn't work well on one
+shared screen, so here both players bid on the same card, one after the other, without seeing
+each other's bid. Matches against the computer keep the race.
+
+**Bidding**
+1. A random player goes first on the first card. After that, whoever has the device goes first.
+2. The first player taps "I'm ready", which shows the board and the card and starts their study
+   time: 30 s by default (1 or 2 min as options). They bid a number of moves, or pass. Running
+   out of time counts as a pass. The time they took to bid is recorded.
+3. They hand over the device, and the other player does the same with the same study time.
+   They are not told whether the first player bid or passed, the number, or the time taken.
+4. The lower bid plays. If the bids are equal, the faster bid plays; if the times are equal
+   too, the player who went first plays.
+5. If only one player bids, that bid plays. If neither does, nobody scores, the pieces stay
+   where they are and a new card is drawn.
+
+**Playing the bid**
+- Both bids and times are shown once both players have finished bidding.
+- The player whose bid plays executes it: within their bid = their point, otherwise the other
+  player's point. There is no challenge afterward.
+- The round ends as soon as the bid can't be kept, or the executing player gives up.
+- There is no time limit for executing, and no undo. Solo's limit on high bids doesn't apply.
+- The next card starts from where the pieces stand (chaining, as above).
+- First to 6 points wins.
+
+**Handing over the device**
+- A handover takes two taps: the player holding the device confirms they are ready to hand it
+  to the other player by name, then the other player confirms they have it.
+- The board and the card are hidden during a handover. A new card is never shown until the
+  player about to study it taps "I'm ready".
+- Whoever has the device when a round ends sees the result first and goes first on the next
+  card. The other player sees that result when they next get the device, before the new card,
+  and can step through the moves played. Their study time starts only when they tap "I'm ready".
+- Once a card has been shown, study time keeps running even if the app is closed or reloaded.
+
 ### Bonus challenge (any level, later)
 Draw two target cards; the bid covers solving both in sequence. The executing player
 chooses which card to solve first. A transform applies to only one of the two cards.
