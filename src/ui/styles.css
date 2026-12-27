@@ -690,8 +690,22 @@ button.danger {
   gap: 20px;
 }
 
+/* The card and its three turns, two by two. */
+.guide-figures.turns {
+  --card: 88px;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+
+.guide-figures.turns figure {
+  gap: 4px;
+}
+
 .guide figure {
   display: grid;
+  justify-items: center;
   gap: 8px;
   margin: 0;
   text-align: center;
@@ -751,6 +765,12 @@ button.danger {
   .guide-body {
     flex-direction: row;
     align-items: flex-start;
+  }
+
+  .guide-figures.turns {
+    --card: 68px;
+
+    gap: 6px 12px;
   }
 
   .guide-examples {

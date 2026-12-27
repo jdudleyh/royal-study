@@ -87,9 +87,11 @@ function Moves() {
 function Bidding() {
   return (
     <>
-      <div className="guide-figures">
+      <div className="guide-figures turns">
         <Figure label="The card" position={CARD} />
-        <Figure label="Rotated: 1 move" position={applyTransform(CARD, 'rotCW')} />
+        <Figure label="Rotated" position={applyTransform(CARD, 'rotCW')} />
+        <Figure label="Flipped horizontally" position={applyTransform(CARD, 'flipH')} />
+        <Figure label="Flipped vertically" position={applyTransform(CARD, 'flipV')} />
       </div>
       <div className="guide-text">
         <p>
@@ -97,8 +99,8 @@ function Bidding() {
           need. Then play it out.
         </p>
         <p>
-          At Level 2 you can also rotate the card, and at Level 3 flip it too. Each turn or flip
-          costs one move, so count it in your bid.
+          At Level 2 you can also rotate the card, and at Level 3 flip it horizontally or vertically
+          too. Each rotation or flip costs one move, so count it in your bid.
         </p>
       </div>
     </>
