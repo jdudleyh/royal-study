@@ -130,6 +130,30 @@ describe('card difficulty', () => {
   });
 });
 
+describe('appearance', () => {
+  const chosen = (name: string) =>
+    screen.getByRole<HTMLInputElement>('radio', { name }).checked;
+  const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+
+  test('changes at once, from the start screen or during a game, and is remembered', () => {
+    startGame();
+    press('Lock in bid');
+    const board = boardLabels();
+    press('Menu');
+    expect(chosen('Auto')).toBe(true);
+    pick('Dark');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    press('Back to the board');
+    expect(boardLabels()).toEqual(board);
+
+    cleanup();
+    render(<App />);
+    expect(chosen('Dark')).toBe(true);
+    pick('Auto');
+    expect(document.documentElement.dataset.theme).toBe('light'); // jsdom has no dark mode
+  });
+});
+
 describe('show solution', () => {
   const steps = () => screen.getByRole('status').textContent;
 

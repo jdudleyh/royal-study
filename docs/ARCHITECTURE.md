@@ -28,6 +28,10 @@ src/
     GameOver.tsx       final score, moves vs optimal on solved cards
     Menu.tsx           level, mode, seed, leave
     Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
+    Choices.tsx        one-of-several buttons
+    theme.ts           light, dark or auto (ThemeChoice.tsx: start screen and menu; a script
+                       in index.html applies it before the first paint)
+    UpdatePrompt.tsx   registers the offline service worker and offers new versions
     persistence.ts     save/restore (settings, seed, actionLog, timer deadline) and prefs
     stats.ts           tallies per level in localStorage (useStatsRecorder.ts counts each
                        round and game once; StatsTable.tsx shows them on the start screen)

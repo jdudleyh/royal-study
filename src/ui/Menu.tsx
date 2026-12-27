@@ -1,4 +1,5 @@
 import type { GameState } from '../engine/types';
+import { ThemeChoice } from './ThemeChoice';
 
 type Props = Readonly<{ state: GameState; onClose: () => void; onLeave: () => void }>;
 
@@ -21,6 +22,7 @@ export function Menu({ state: { settings, seed }, onClose, onLeave }: Props) {
             <dd>{seed}</dd>
           </div>
         </dl>
+        <ThemeChoice />
         <p className="shortcuts">
           Keys: R and Shift+R rotate, H and V flip, U undo, Enter confirm, Esc deselect, arrows step
           through a solution.

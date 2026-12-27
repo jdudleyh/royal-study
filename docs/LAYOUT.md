@@ -78,7 +78,7 @@ is why the switch is on aspect ratio.
 - Haptics via `navigator.vibrate` on a successful move or round end, Android only
   (iOS Safari doesn't support it) and behind a setting. Never required for feedback.
 - Respect `prefers-reduced-motion` (skip move and card animations) and
-  `prefers-color-scheme` (dark board theme).
+  `prefers-color-scheme` (dark board theme), unless the player picks light or dark.
 
 ## Installable (PWA)
 

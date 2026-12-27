@@ -3,9 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6ecee" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141c20" />
+    <meta name="theme-color" content="#e6ecee" />
+    <meta name="description" content="A 3x3 chess puzzle: match the card in as few moves as you bid." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Royal Study</title>
+    <script>
+      // Before the first paint, so a dark page never flashes light. See src/ui/theme.ts.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem('royal-study/theme');
+        } catch (error) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

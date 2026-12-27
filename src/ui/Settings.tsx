@@ -3,12 +3,14 @@ import type { FormEvent } from 'react';
 import { MAX_BID_ABOVE_OPTIMAL } from '../engine/game';
 import type { Difficulty, Level, Mode, Settings as GameSettings } from '../engine/types';
 import { loadBugReports } from './bugReports';
+import { Choices } from './Choices';
+import type { Choice } from './Choices';
 import type { Prefs, SavedGame } from './persistence';
 import { canVibrate } from './platform';
 import { loadStats } from './stats';
 import { StatsTable } from './StatsTable';
-
-type Choice<T> = Readonly<{ value: T; label: string }>;
+import { ThemeChoice } from './ThemeChoice';
+import { UpdatePrompt } from './UpdatePrompt';
 
 const LEVELS: readonly Choice<Level>[] = [
   { value: 1, label: '1: Moves only' },
@@ -36,32 +38,6 @@ const LENGTHS: readonly Choice<number>[] = [
   { value: 10, label: '10' },
   { value: 15, label: '15' },
 ];
-
-function Choices<T>(props: {
-  legend: string;
-  choices: readonly Choice<T>[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset>
-      <legend>{props.legend}</legend>
-      <div className="choices">
-        {props.choices.map(({ value, label }) => (
-          <label key={label}>
-            <input
-              type="radio"
-              name={props.legend}
-              checked={value === props.value}
-              onChange={() => props.onChange(value)}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function randomSeed(): string {
   return String(Math.floor(Math.random() * 1_000_000));
@@ -95,6 +71,7 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
         Study the card, bid how many moves you need, then match it. To score, keep to your bid,
         and bid no more than {MAX_BID_ABOVE_OPTIMAL} above the fewest moves possible.
       </p>
+      <UpdatePrompt />
       {saved && (
         <button type="button" className="resume" onClick={() => onResume(saved)}>
           <strong>Resume game</strong>
@@ -134,6 +111,7 @@ export function Settings({ prefs, saved, onResume, onStart }: Props) {
           value={settings.maxCards}
           onChange={(maxCards) => update({ maxCards })}
         />
+        <ThemeChoice />
         {canVibrate && (
           <label className="toggle">
             <input
