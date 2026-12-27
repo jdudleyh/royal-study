@@ -1,5 +1,6 @@
 :root {
-  color-scheme: light;
+  /* "only": browsers with a dark mode of their own must not recolor the pieces. */
+  color-scheme: only light;
   --bg: #e6ecee;
   --surface: #f8fafa;
   --ink: #17252b;
@@ -25,7 +26,7 @@
 
 /* index.html and theme.ts set data-theme, from the setting or the device. */
 :root[data-theme='dark'] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --bg: #141c20;
   --surface: #202b30;
   --ink: #e8eef0;
