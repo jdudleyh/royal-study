@@ -334,6 +334,8 @@ button.danger {
 
 .piece {
   position: absolute;
+  top: 0;
+  left: 0;
   width: calc(100% / 3);
   height: calc(100% / 3);
   padding: 1.5%;
@@ -616,6 +618,143 @@ button.danger {
 @media (hover: hover) and (pointer: fine) {
   .shortcuts {
     display: block;
+  }
+}
+
+/* ---------- How to play: only the middle scrolls, where it has to ---------- */
+
+.guide {
+  --board: min(240px, 100vw - 100px);
+  --card: 128px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 440px;
+  /* The same on every step, so the buttons stay put. */
+  height: min(600px, 100dvh - 32px - var(--top) - var(--bottom));
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.guide header,
+.guide footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.guide footer span {
+  white-space: nowrap;
+}
+
+.guide footer button {
+  flex: 0 1 120px;
+}
+
+.guide footer span,
+.guide figcaption {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.guide-note {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.guide-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  min-height: 0;
+  /* Room for the frame around the board, which scrolling would cut off. */
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.guide-body .board {
+  flex: none;
+  grid-area: auto;
+}
+
+.guide-figures {
+  display: flex;
+  flex: none;
+  gap: 20px;
+}
+
+.guide figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  text-align: center;
+}
+
+.guide-text {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.guide-try {
+  min-height: 4.2em; /* three lines, so the text above doesn't move */
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.guide-examples {
+  flex: none;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-examples caption {
+  padding-bottom: 4px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.guide-examples th {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.guide-examples th,
+.guide-examples td {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.guide-examples .scores td:last-child {
+  font-weight: 700;
+}
+
+/* Wide but short, such as a phone on its side: picture beside the text. */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  .guide {
+    --board: min(200px, 100dvh - 190px);
+    --card: 112px;
+
+    max-width: 720px;
+  }
+
+  .guide-body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .guide-examples {
+    width: 44%;
   }
 }
 

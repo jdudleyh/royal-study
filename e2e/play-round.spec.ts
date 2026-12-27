@@ -97,6 +97,25 @@ function layoutProblems(page: Page): Promise<string[]> {
   );
 }
 
+/** The guide's buttons are always in view and easy to tap, and nothing is cut off sideways. */
+function guideProblems(page: Page): Promise<string[]> {
+  return page.evaluate((minTarget) => {
+    const problems: string[] = [];
+    const body = document.querySelector('.guide-body')!;
+    if (body.scrollWidth > body.clientWidth) problems.push('cut off sideways');
+    for (const button of document.querySelectorAll('.guide button')) {
+      const box = button.getBoundingClientRect();
+      const label = button.getAttribute('aria-label') ?? button.textContent;
+      if (box.width < minTarget || box.height < minTarget) problems.push(`too small: ${label}`);
+      if (body.contains(button)) continue;
+      if (box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) {
+        problems.push(`outside the viewport: ${label}`);
+      }
+    }
+    return problems;
+  }, MIN_TAP_TARGET);
+}
+
 for (const { name, width, height, touch } of VIEWPORTS) {
   test.describe(name, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
@@ -204,10 +223,30 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await screenshot('11-your-turn-after');
     });
 
+    test('explains how to play', async ({ page }, { project }) => {
+      const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
+      const button = (label: string) => page.getByRole('button', { name: label, exact: true });
+      await page.goto('/');
+      await press(button('How to play'));
+      for (let step = 1; step <= 4; step++) {
+        await expect(page.getByText(`${step} of 4`)).toBeVisible();
+        if (step === 2) await press(button('b2, queen'));
+        expect(await guideProblems(page)).toEqual([]);
+        await page.screenshot({
+          path: `e2e/screenshots/${name}-${project.name}-guide-${step}.png`,
+        });
+        await press(button(step === 4 ? 'Done' : 'Next'));
+      }
+      await expect(page.getByRole('dialog')).toBeHidden();
+    });
+
     test('opens a shared puzzle', async ({ page }, { project }) => {
       const press = (locator: Locator) => (touch ? locator.tap() : locator.click());
       const button = (label: string) => page.getByRole('button', { name: label, exact: true });
       await page.goto(`/#puzzle=${code}`);
+      await expect(page.getByText('New to Royal Study?')).toBeVisible();
+      await page.screenshot({ path: `e2e/screenshots/${name}-${project.name}-12-offer.png` });
+      await press(button('Go to the puzzle'));
       await press(button('Lock in bid'));
       await press(button('Give up'));
       await press(button('Yes, give up'));

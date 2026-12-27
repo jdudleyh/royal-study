@@ -3,7 +3,8 @@ import { DEFAULT_DUEL_SETTINGS, createDuel } from '../engine/duel';
 import { createGame } from '../engine/game';
 import { Duel } from './Duel';
 import { Game } from './Game';
-import { loadDuel, loadGame, loadPrefs, savePrefs } from './persistence';
+import { GuideOffer } from './GuideOffer';
+import { isNewcomer, loadDuel, loadGame, loadPrefs, savePrefs } from './persistence';
 import type { Prefs, SavedDuel, SavedGame } from './persistence';
 import { clearPuzzleLink, openPuzzleLink } from './puzzleLink';
 import { Settings } from './Settings';
@@ -17,6 +18,7 @@ export function App() {
   const [savedDuel, setSavedDuel] = useState(loadDuel);
   const [link, setLink] = useState(() => openPuzzleLink(prefs.settings.mode));
   const [playing, setPlaying] = useState<Playing>(typeof link === 'object' ? { game: link } : null);
+  const [offerGuide, setOfferGuide] = useState(isNewcomer);
   /** Remounts the game when a link is opened during another one. */
   const [linksOpened, setLinksOpened] = useState(0);
 
@@ -25,6 +27,7 @@ export function App() {
       const opened = openPuzzleLink(prefs.settings.mode);
       if (opened === 'none') return;
       setLink(opened);
+      setOfferGuide(isNewcomer());
       setPlaying(typeof opened === 'object' ? { game: opened } : null);
       setSaved(loadGame()); // a game or match this interrupts can be resumed
       setSavedDuel(loadDuel());
@@ -66,12 +69,17 @@ export function App() {
 
   if (playing && 'game' in playing) {
     return (
-      <Game
-        key={linksOpened}
-        initial={playing.game}
-        haptics={prefs.haptics}
-        onLeave={leaveGame}
-      />
+      <>
+        <Game
+          key={linksOpened}
+          initial={playing.game}
+          haptics={prefs.haptics}
+          onLeave={leaveGame}
+        />
+        {offerGuide && typeof link === 'object' && (
+          <GuideOffer onClose={() => setOfferGuide(false)} />
+        )}
+      </>
     );
   }
   if (playing) {

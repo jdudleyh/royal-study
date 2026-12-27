@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
-import { DARK_SQUARES, SQUARES, encodePosition } from '../engine/board';
+import { encodePosition } from '../engine/board';
 import { ALLOWED_OPS, applyTransform } from '../engine/transforms';
 import type { Level, Position, TransformOp } from '../engine/types';
+import { MiniBoard } from './MiniBoard';
 import { describePosition } from './notation';
-import { Pieces } from './Pieces';
 import { prefersReducedMotion } from './platform';
 
 const ROTATE_ICON = 'M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 3.5v5h-5';
@@ -95,12 +95,7 @@ export function TargetCard({ card, level, active, onTransform }: Props) {
         role="img"
         aria-label={`Target card: ${describePosition(card)}`}
       >
-        <div className="mini-board">
-          {SQUARES.map((square) => (
-            <div key={square} className={DARK_SQUARES.includes(square) ? 'dark' : 'light'} />
-          ))}
-          <Pieces position={card} />
-        </div>
+        <MiniBoard position={card} />
       </div>
       {buttons(SIDES[1]!)}
     </div>

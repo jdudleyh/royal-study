@@ -10,6 +10,7 @@ const GAME_KEY = 'royal-study/game';
 const PUZZLE_KEY = 'royal-study/puzzle';
 const DUEL_KEY = 'royal-study/duel';
 const PREFS_KEY = 'royal-study/prefs';
+const GUIDE_KEY = 'royal-study/guide';
 
 export type SavedGame = Readonly<{
   state: GameState;
@@ -126,6 +127,15 @@ export function loadDuel(): SavedDuel | null {
   const result = replayDuel(settings as DuelSettings, seed as number, actionLog as DuelAction[]);
   if (!result.ok || result.state.phase === 'gameOver') return null;
   return { state: result.state, skill, deadline: typeof deadline === 'number' ? deadline : null };
+}
+
+export function markGuideSeen(): void {
+  write(GUIDE_KEY, { seen: true });
+}
+
+/** Has neither opened the guide nor ever started a game here. */
+export function isNewcomer(): boolean {
+  return read(GUIDE_KEY) === null && read(PREFS_KEY) === null;
 }
 
 export function savePrefs(prefs: Prefs): void {

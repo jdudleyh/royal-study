@@ -5,6 +5,7 @@ import type { Difficulty, Level, Mode, Settings as GameSettings } from '../engin
 import { loadBugReports } from './bugReports';
 import { Choices } from './Choices';
 import type { Choice } from './Choices';
+import { Guide } from './Guide';
 import type { Opponent, Prefs, SavedDuel, SavedGame } from './persistence';
 import { canVibrate } from './platform';
 import { SKILL_NAMES } from './skills';
@@ -75,6 +76,7 @@ export function Settings(props: Props) {
   const [seed, setSeed] = useState(randomSeed);
   const [bugReports] = useState(loadBugReports);
   const [stats] = useState(loadStats);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const isSolo = opponent === 'none';
   const isReplacing = (isSolo ? saved : savedDuel) !== null;
@@ -100,6 +102,9 @@ export function Settings(props: Props) {
           number. Whoever has the bid must keep it, or the point goes to the other.
         </p>
       )}
+      <button type="button" onClick={() => setGuideOpen(true)}>
+        How to play
+      </button>
       {brokenLink && (
         <p role="alert">That puzzle link doesn’t work. Part of it may be missing.</p>
       )}
@@ -200,6 +205,7 @@ export function Settings(props: Props) {
         </button>
       </form>
       <StatsTable stats={stats} />
+      {guideOpen && <Guide onClose={() => setGuideOpen(false)} />}
       {bugReports.length > 0 && (
         <details className="bug-reports">
           <summary>Solver bugs logged: {bugReports.length}</summary>

@@ -1,14 +1,20 @@
+import { useState } from 'react';
+import { Guide } from './Guide';
 import { ThemeChoice } from './ThemeChoice';
 
 type Props = Readonly<{
   title: string;
   facts: readonly (readonly [label: string, value: string | number])[];
   leaveLabel: string;
+  /** Shown in the guide when a clock keeps running behind it. */
+  guideNote?: string;
   onClose: () => void;
   onLeave: () => void;
 }>;
 
-export function Menu({ title, facts, leaveLabel, onClose, onLeave }: Props) {
+export function Menu({ title, facts, leaveLabel, guideNote, onClose, onLeave }: Props) {
+  const [guideOpen, setGuideOpen] = useState(false);
+  if (guideOpen) return <Guide note={guideNote} onClose={() => setGuideOpen(false)} />;
   return (
     <div className="overlay">
       <section className="menu" role="dialog" aria-modal="true" aria-label="Menu">
@@ -28,6 +34,9 @@ export function Menu({ title, facts, leaveLabel, onClose, onLeave }: Props) {
         </p>
         <button type="button" className="primary" autoFocus onClick={onClose}>
           Back to the board
+        </button>
+        <button type="button" onClick={() => setGuideOpen(true)}>
+          How to play
         </button>
         <button type="button" onClick={onLeave}>
           {leaveLabel}

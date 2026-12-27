@@ -291,6 +291,7 @@ export function Duel({ initial, haptics, onLeave }: Props) {
             ['Seed', state.seed],
           ]}
           leaveLabel="Leave (match stays saved)"
+          guideNote="The match goes on while you read."
           onClose={() => setMenuOpen(false)}
           onLeave={leave}
         />

@@ -32,7 +32,9 @@ src/
     RoundResult.tsx    result, optimal count, "Show solution"
     ReplayControls.tsx step back/forward through the solution
     GameOver.tsx       final score, moves vs optimal on solved cards
-    Menu.tsx           level, mode, seed, leave
+    Menu.tsx           level, mode, seed, how to play, leave
+    Guide.tsx          how to play, in four steps; opens from the start screen and the menu.
+                       GuideOffer.tsx offers it once to newcomers who open a shared puzzle
     Settings.tsx       level 1/2/3, practice vs challenge, timer, game length, seed
     puzzleLink.ts      share links: "#puzzle=" + the puzzle code (ShareButton.tsx)
     Choices.tsx        one-of-several buttons

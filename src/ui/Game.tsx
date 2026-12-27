@@ -232,6 +232,7 @@ export function Game({ initial, haptics, onLeave }: Props) {
             ...(settings.puzzle ? [] : [['Seed', state.seed] as const]),
           ]}
           leaveLabel={settings.puzzle ? 'Leave puzzle' : 'Leave (game stays saved)'}
+          guideNote={secondsLeft === null ? undefined : 'Your study timer keeps running.'}
           onClose={() => setMenuOpen(false)}
           onLeave={leave}
         />
