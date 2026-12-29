@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_DUEL_SETTINGS, createDuel } from '../engine/duel';
 import { createGame } from '../engine/game';
 import { DEFAULT_HIDDEN_SETTINGS, STUDY_SECONDS, createHidden } from '../engine/hiddenBids';
@@ -67,9 +67,13 @@ export function App() {
     setPlaying(next);
   }
 
-  function start(chosen: Prefs, seed: number) {
+  const changePrefs = useCallback((chosen: Prefs) => {
     savePrefs(chosen);
     setPrefs(chosen);
+  }, []);
+
+  function start(chosen: Prefs, seed: number) {
+    changePrefs(chosen);
     const { settings, opponent, answerSeconds } = chosen;
     if (opponent === 'none') {
       play({ game: { state: createGame(settings, seed), deadline: studyDeadline(settings) } });
@@ -163,6 +167,7 @@ export function App() {
       onResumeDuel={(duel) => play({ duel })}
       onResumeTwoPlayer={(twoPlayer) => play({ twoPlayer })}
       onDelete={removeSaved}
+      onChange={changePrefs}
       onStart={start}
     />
   );

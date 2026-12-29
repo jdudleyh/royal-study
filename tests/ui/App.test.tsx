@@ -280,6 +280,19 @@ describe('keyboard', () => {
 });
 
 describe('saving', () => {
+  test('choices are kept without starting a game, but just looking saves nothing', () => {
+    const { unmount } = render(<App />);
+    expect(localStorage.getItem('royal-study/prefs')).toBeNull();
+    for (const name of [/^2:/, /^Hard$/, /^Master$/]) {
+      fireEvent.click(screen.getByRole('radio', { name }));
+    }
+    unmount();
+    render(<App />);
+    for (const name of [/^2:/, /^Hard$/, /^Master$/]) {
+      expect(screen.getByRole<HTMLInputElement>('radio', { name }).checked).toBe(true);
+    }
+  });
+
   test('a reload offers the game back exactly as it was', () => {
     const game = startGame();
     press('Lock in bid');

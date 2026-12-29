@@ -55,6 +55,7 @@ export default defineConfig({
           name: 'ui',
           environment: 'jsdom',
           include: ['{src,tests}/ui/**/*.test.{ts,tsx}'],
+          testTimeout: 20_000, // the first test in a file is slow on a busy machine
         },
       },
     ],

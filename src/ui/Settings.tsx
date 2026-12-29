@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MAX_BID_ABOVE_OPTIMAL } from '../engine/game';
 import { STUDY_SECONDS } from '../engine/hiddenBids';
@@ -105,12 +105,14 @@ type Props = Readonly<{
   onResumeDuel: (saved: SavedDuel) => void;
   onResumeTwoPlayer: (saved: SavedTwoPlayer) => void;
   onDelete: (kind: SavedKind) => void;
+  /** Each choice as it is made, so it is kept even if no game is started. */
+  onChange: (prefs: Prefs) => void;
   onStart: (prefs: Prefs, seed: number) => void;
 }>;
 
 export function Settings(props: Props) {
   const { prefs, saved, savedDuel, savedTwoPlayer, brokenLink } = props;
-  const { onResume, onResumeDuel, onResumeTwoPlayer, onDelete, onStart } = props;
+  const { onResume, onResumeDuel, onResumeTwoPlayer, onDelete, onChange, onStart } = props;
   const [opponent, setOpponent] = useState(prefs.opponent);
   const [answerSeconds, setAnswerSeconds] = useState(prefs.answerSeconds);
   const [names, setNames] = useState(prefs.names);
@@ -129,6 +131,13 @@ export function Settings(props: Props) {
   const isReplacing = (isSolo ? saved : isTwoPlayer ? savedTwoPlayer : savedDuel) !== null;
 
   const update = (change: Partial<GameSettings>) => setSettings({ ...settings, ...change });
+
+  useEffect(() => {
+    const chosen: Prefs = { settings, haptics, opponent, answerSeconds, names, studySeconds };
+    // Looking at the page is not a choice: a newcomer stays one (isNewcomer).
+    const keys = Object.keys(chosen) as (keyof Prefs)[];
+    if (keys.some((key) => chosen[key] !== prefs[key])) onChange(chosen);
+  }, [settings, haptics, opponent, answerSeconds, names, studySeconds, prefs, onChange]);
 
   function start(event: FormEvent) {
     event.preventDefault();

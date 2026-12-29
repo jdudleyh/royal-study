@@ -211,7 +211,7 @@ export function markGuideSeen(): void {
   write(GUIDE_KEY, { seen: true });
 }
 
-/** Has neither opened the guide nor ever started a game here. */
+/** Has neither opened the guide nor ever chosen a setting or started a game here. */
 export function isNewcomer(): boolean {
   return read(GUIDE_KEY) === null && read(PREFS_KEY) === null;
 }
