@@ -135,6 +135,7 @@ for (const { name, width, height, touch } of VIEWPORTS) {
 
       await page.goto('/');
       await page.getByRole('radio', { name: /^3:/ }).check();
+      await press(page.getByText('More options'));
       await page.getByRole('textbox').fill(String(SEED));
       await press(button('Start game'));
 
@@ -198,6 +199,7 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await page.goto('/');
       await page.getByRole('radio', { name: /^3:/ }).check();
       await page.getByRole('radio', { name: 'Novice' }).check();
+      await press(page.getByText('More options'));
       await page.getByRole('textbox').fill(String(SEED));
       await press(button('Start match'));
       const boardAtStart = await boardBox();
@@ -261,6 +263,7 @@ for (const { name, width, height, touch } of VIEWPORTS) {
       await page.getByRole('radio', { name: 'Two players' }).check();
       await page.getByLabel('Player 1').fill(ONE);
       await page.getByLabel('Player 2').fill(TWO);
+      await press(page.getByText('More options'));
       await page.getByLabel(/^Seed/).fill('2');
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),

@@ -1,7 +1,8 @@
 import type { DuelState } from '../engine/duel';
+import { Character } from './Character';
 import { YOU } from './duelPlayers';
 import type { SavedDuel } from './persistence';
-import { SKILL_NAMES } from './skills';
+import { SKILL_NAMES, SKILL_PIECES } from './skills';
 
 const count = (state: DuelState, test: (round: DuelState['history'][number]) => boolean) =>
   state.history.filter(test).length;
@@ -11,6 +12,10 @@ export function DuelOver({ duel, onNewGame }: { duel: SavedDuel; onNewGame: () =
   const [you, computer] = state.scores;
   return (
     <main className="page">
+      <div className="lineup">
+        <Character piece="K" awake={you > computer} />
+        <Character piece={SKILL_PIECES[skill]} awake={computer > you} />
+      </div>
       <h1>{you > computer ? 'You win!' : 'The computer wins'}</h1>
       <p className="final-score">
         {you}–{computer}

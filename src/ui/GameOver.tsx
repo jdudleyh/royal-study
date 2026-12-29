@@ -1,5 +1,6 @@
 import { sharedGame } from '../engine/serialize';
 import type { GameState } from '../engine/types';
+import { Lineup } from './Character';
 import { gameUrl } from './links';
 import { ShareButton } from './ShareButton';
 
@@ -13,6 +14,7 @@ export function GameOver({ state, onNewGame }: { state: GameState; onNewGame: ()
   const cards = `${results.length} ${results.length === 1 ? 'card' : 'cards'}`;
   return (
     <main className="page">
+      <Lineup />
       <h1>Game over</h1>
       <p className="final-score">
         {points}

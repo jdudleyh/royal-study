@@ -7,6 +7,7 @@ import { bugReportPlugin } from './scripts/bugReportPlugin.ts';
 /** Makes the build installable and playable offline (docs/LAYOUT.md). Off in the dev server. */
 const pwa = VitePWA({
   registerType: 'prompt', // src/ui/UpdatePrompt.tsx asks before switching versions
+  workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] }, // the fonts, too
   includeAssets: ['icon.svg', 'apple-touch-icon.png'],
   manifest: {
     name: 'Royal Study',
@@ -16,8 +17,8 @@ const pwa = VitePWA({
     start_url: '.',
     scope: '.',
     display: 'standalone',
-    background_color: '#e6ecee',
-    theme_color: '#e6ecee',
+    background_color: '#ffd35c',
+    theme_color: '#ffd35c',
     icons: [
       { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

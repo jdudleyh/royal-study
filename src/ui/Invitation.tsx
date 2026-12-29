@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Settings } from '../engine/types';
+import { Lineup } from './Character';
 import { Guide } from './Guide';
 import { UpdatePrompt } from './UpdatePrompt';
 
@@ -17,6 +18,7 @@ export function Invitation({ settings, onStart, onDecline }: Props) {
   ];
   return (
     <main className="page">
+      <Lineup />
       <h1>Shared game</h1>
       <p>
         Play the same cards as the person who sent this link, then compare your final scores. Every

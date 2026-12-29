@@ -1,20 +1,37 @@
+/* Self-hosted, so the game looks the same offline. Latin only: other scripts fall back. */
+@font-face {
+  font-family: 'Bowlby One';
+  src: url('@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Rubik';
+  src: url('@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
 :root {
   /* "only": browsers with a dark mode of their own must not recolor the pieces. */
   color-scheme: only light;
-  --bg: #e6ecee;
-  --surface: #f8fafa;
-  --ink: #17252b;
-  --muted: #4d6069;
-  --line: #b4c2c7;
-  --accent: #b3470f;
+  --bg: #ffd35c;
+  --surface: #fffaf0;
+  --ink: #1a1747;
+  --muted: #55406b;
+  --line: #c6942a;
+  --accent: #b02a0c;
   --on-accent: #ffffff;
-  --commit: #1f5566;
+  --commit: #2b3ac2;
   --on-commit: #ffffff;
-  --danger: #a8202b;
-  --square-light: #cfdde0;
-  --square-dark: #5b8290;
-  --piece: #fffdf7;
-  --piece-line: #17252b;
+  --danger: #8c0f4a;
+  --square-light: #f7b9c4;
+  --square-dark: #2b3ac2;
+  --piece: #ffffff;
+  --piece-line: #1a1747;
+  --hero: #2b3ac2;
+  --pink: #f7b9c4;
+  --display: 'Bowlby One', 'Arial Black', sans-serif;
   --gap: 12px;
   --edge: 16px;
   --tap: 48px;
@@ -27,20 +44,22 @@
 /* index.html and theme.ts set data-theme, from the setting or the device. */
 :root[data-theme='dark'] {
   color-scheme: only dark;
-  --bg: #141c20;
-  --surface: #202b30;
-  --ink: #e8eef0;
-  --muted: #a3b4bb;
-  --line: #42535b;
-  --accent: #f0915a;
-  --on-accent: #1a0f08;
-  --commit: #93cbdc;
-  --on-commit: #0b1a20;
-  --danger: #ff8b8b;
-  --square-light: #7d97a0;
-  --square-dark: #34505b;
-  --piece: #f7f3ea;
-  --piece-line: #0d1417;
+  --bg: #14112e;
+  --surface: #241f4d;
+  --ink: #f6f0ff;
+  --muted: #b9b1de;
+  --line: #51498c;
+  --accent: #ffc93c;
+  --on-accent: #1a1747;
+  --commit: #9dabff;
+  --on-commit: #100d2a;
+  --danger: #ff8fa8;
+  --square-light: #e597a7;
+  --square-dark: #3a49cf;
+  --hero: #2f3ec8;
+  --pink: #e597a7;
+  --piece: #ffffff;
+  --piece-line: #100d2a;
 }
 
 *,
@@ -59,7 +78,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 16px/1.4 system-ui, sans-serif;
+  font: 16px/1.4 Rubik, system-ui, sans-serif;
 }
 
 h1,
@@ -72,8 +91,9 @@ dd {
 
 h1,
 h2 {
+  font-family: var(--display);
+  font-weight: 400;
   line-height: 1.15;
-  letter-spacing: -0.01em;
 }
 
 /* ---------- Controls ---------- */
@@ -320,7 +340,10 @@ button.danger {
 }
 
 .square.selected {
-  box-shadow: inset 0 0 0 5px var(--accent);
+  /* The dark line keeps the frame clear on either color of square. */
+  box-shadow:
+    inset 0 0 0 5px var(--accent),
+    inset 0 0 0 7px var(--piece-line);
 }
 
 .square.destination::after {
@@ -339,6 +362,15 @@ button.danger {
   pointer-events: none;
 }
 
+.piece,
+.character {
+  fill: var(--piece);
+  stroke: var(--piece-line);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .piece {
   position: absolute;
   top: 0;
@@ -346,11 +378,6 @@ button.danger {
   width: calc(100% / 3);
   height: calc(100% / 3);
   padding: 1.5%;
-  fill: var(--piece);
-  stroke: var(--piece-line);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-  stroke-linecap: round;
 }
 
 .board .piece {
@@ -362,11 +389,13 @@ button.danger {
   transition: none;
 }
 
-.piece .detail {
+.piece .detail,
+.character .detail {
   fill: none;
 }
 
-.piece .eye {
+.piece .eye,
+.character .eye {
   fill: var(--piece-line);
   stroke: none;
 }
@@ -915,11 +944,6 @@ button.danger {
   font-size: 32px;
 }
 
-.page form {
-  display: grid;
-  gap: 20px;
-}
-
 .saved-game {
   display: flex;
   gap: 8px;
@@ -1011,6 +1035,7 @@ legend,
 
 .choices input {
   position: absolute;
+  z-index: 1; /* above the pictures */
   inset: 0;
   width: 100%;
   height: 100%;
@@ -1138,12 +1163,13 @@ legend,
 }
 
 .final-score {
-  font-size: 40px;
-  font-weight: 700;
+  font-family: var(--display);
+  font-size: 48px;
   line-height: 1.1;
 }
 
 .final-score small {
+  font-family: Rubik, system-ui, sans-serif;
   color: var(--muted);
   font-size: 18px;
   font-weight: 500;
@@ -1169,12 +1195,413 @@ legend,
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Start screen ---------- */
+
+.home {
+  /* Battlements: one merlon and one gap. */
+  --merlon: 28px;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 16px;
+  padding: calc(24px + var(--top)) calc(var(--edge) + var(--right)) 24px
+    calc(var(--edge) + var(--left));
+  background: var(--hero);
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--hero) 0 var(--merlon),
+    transparent 0 calc(2 * var(--merlon))
+  );
+}
+
+.hero h1 {
+  color: #ffd35c;
+  font-size: clamp(38px, 12vw, 64px);
+  line-height: 0.98;
+}
+
+.hero h1 span {
+  display: block;
+}
+
+.hero button {
+  margin-top: 16px;
+  border-color: #ffffff;
+  background: transparent;
+  color: #ffffff;
+}
+
+.live-board {
+  flex: none;
+  width: min(40vw, 260px);
+  aspect-ratio: 1;
+  padding: 7px;
+  border-radius: 10px;
+  background: #ffffff;
+  transform: rotate(4deg);
+}
+
+.live-board .piece {
+  transition: transform 480ms cubic-bezier(0.5, 0, 0.2, 1.25);
+}
+
+.character .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.6s infinite;
+}
+
+.character[data-piece='Q'] .eye {
+  animation-delay: -1.3s;
+}
+
+.character[data-piece='N'] .eye {
+  animation-delay: -2.9s;
+}
+
+.character[data-piece='R'] .eye {
+  animation-delay: -3.7s;
+}
+
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+
+.home-body,
+.home form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.home-body {
+  max-width: 512px;
+  margin: 0 auto;
+  padding: 20px calc(var(--edge) + var(--right)) calc(24px + var(--bottom))
+    calc(var(--edge) + var(--left));
+}
+
+.home legend {
+  font-weight: 700;
+}
+
+/* The cast: asleep behind the wall, until you pick one and it stands up. */
+.cast {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* Two choices, then three, all equally wide. */
+.cast > .choices {
+  flex: 2 1 8px;
+}
+
+.cast > .choice-group {
+  flex: 3 1 16px;
+  margin: 0;
+}
+
+.cast .choice-group legend {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cast .choices label {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.cast .choices span {
+  grid-template-rows: auto 2.4em;
+  align-items: start;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.cast .choices input:checked + span {
+  box-shadow: none;
+  background: none;
+  color: var(--ink);
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--pink);
+  transition: background-color 200ms;
+}
+
+.stage .character {
+  position: absolute;
+  bottom: -4px;
+  width: 78px;
+  height: 78px;
+  transform: translateY(42%);
+  transition: transform 380ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.stage .character:nth-child(1):not(:only-child) {
+  margin-right: 26px;
+}
+
+.stage .character:nth-child(2) {
+  margin-left: 26px;
+}
+
+input:checked + span .stage {
+  background: var(--hero);
+}
+
+input:checked + span .stage .character {
+  transform: none;
+}
+
+.speech {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.speech strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  animation: speak 260ms ease-out;
+}
+
+@keyframes speak {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.pictured .choices label {
+  flex: 1 1 0;
+}
+
+.pictured .choices span {
+  align-content: center;
+  gap: 4px;
+  padding: 8px 2px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+/* No bolder than the rest, or a label could wrap when chosen. */
+.pictured .choices input:checked + span {
+  font-weight: 500;
+}
+
+.level-picture {
+  width: 70px;
+  height: 58px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.level-picture .paper {
+  fill: #ffffff;
+  stroke: var(--piece-line);
+  stroke-width: 1.5;
+}
+
+.level-picture .ink {
+  fill: #2b3ac2;
+  stroke: none;
+}
+
+.level-picture .arrow {
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+/* Choosing a level shows once what it lets you do. */
+.turning {
+  transform-origin: 35px 23px;
+}
+
+input:checked + span .turning.level-2 {
+  animation: turn 700ms ease-in-out;
+}
+
+input:checked + span .turning.level-3 {
+  animation: turn-and-flip 1100ms ease-in-out;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(90deg);
+  }
+}
+
+@keyframes turn-and-flip {
+  50% {
+    transform: rotate(90deg);
+  }
+
+  to {
+    transform: rotate(90deg) scaleX(-1);
+  }
+}
+
+.pips {
+  width: 38px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.pips .filled {
+  fill: currentColor;
+}
+
+.more summary {
+  min-height: var(--tap);
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.more > :not(summary) {
+  margin-top: 16px;
+}
+
+/* Always within reach of a thumb. */
+.start-bar {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--edge));
+  padding: 12px var(--edge) calc(12px + var(--bottom));
+  background: var(--bg);
+}
+
+.start-bar button {
+  width: 100%;
+  min-height: 60px;
+  border-radius: 14px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.lineup {
+  display: flex;
+  justify-content: center;
+  padding: 16px 12px 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--hero);
+}
+
+.lineup .character {
+  flex: 0 1 88px;
+  min-width: 0;
+  margin-bottom: -6px;
+}
+
+/* Laptops and tablets on their side: the title and board stay, the choices scroll. */
+@media (min-aspect-ratio: 1/1) and (min-width: 800px) {
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .hero {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    margin: 0;
+  }
+
+  .hero::after {
+    inset: 0 auto 0 100%;
+    width: 16px;
+    height: auto;
+    background: repeating-linear-gradient(
+      var(--hero) 0 var(--merlon),
+      transparent 0 calc(2 * var(--merlon))
+    );
+  }
+
+  .hero h1 {
+    font-size: clamp(38px, 5.4vw, 76px);
+  }
+
+  .live-board {
+    width: min(17vw, 260px);
+  }
+
+  .home-body {
+    width: 100%;
+    padding-left: 40px;
+  }
+}
+
+@media (min-aspect-ratio: 1/1) and (min-width: 800px) and (min-height: 600px) {
+  .hero {
+    flex-direction: column;
+    gap: 40px;
+    text-align: center;
+  }
+
+  .live-board {
+    width: min(28vw, 44dvh);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board .piece {
     transition: none;
   }
 
-  .result {
+  .result,
+  .speech strong,
+  .character .eye,
+  input:checked + span .turning {
     animation: none;
+  }
+
+  .live-board .piece,
+  .stage .character {
+    transition: none;
   }
 }

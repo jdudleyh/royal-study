@@ -1,5 +1,6 @@
 import type { Player } from '../engine/duel';
 import type { HiddenState } from '../engine/hiddenBids';
+import { Lineup } from './Character';
 import type { Names } from './persistence';
 
 type Props = Readonly<{
@@ -16,6 +17,7 @@ export function TwoPlayerOver({ state, names, onLookBack, onNewGame }: Props) {
     history.filter(({ result }) => result?.outcome === 'matched' && result.winner === player).length;
   return (
     <main className="page">
+      <Lineup />
       <h1>{names[scores[0] > scores[1] ? 0 : 1]} wins!</h1>
       <p className="final-score">
         {scores.join('–')}
