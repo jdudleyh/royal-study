@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { Piece } from '../engine/types';
 import { PIECES } from '../engine/board';
 import { Shape } from './Pieces';
+import { useTricks } from './useTricks';
 
 type Eye = readonly [x: number, y: number];
 
@@ -23,28 +24,31 @@ type Props = Readonly<{
 
 /** A piece with a face. Decoration only: on the boards you play on, pieces stay plain. */
 export function Character({ piece, awake = true, className = '', style }: Props) {
+  const performing = useTricks(piece, awake);
   const eyes = EYES[piece];
   const [, eyeLine] = eyes[0]!;
   return (
     <svg
       viewBox="0 0 48 48"
       aria-hidden="true"
-      className={`character ${className}`}
+      className={`character ${performing ? 'performing ' : ''}${className}`}
       style={style}
       data-piece={piece}
     >
-      <Shape piece={piece} plain />
+      <g className="body">
+        <Shape piece={piece} plain />
+        {eyes.map(([x, y]) =>
+          awake ? (
+            <ellipse key={x} className="eye" cx={x} cy={y} rx="1.8" ry="2.3" />
+          ) : (
+            <path key={x} className="detail" d={`M${x - 2.2} ${y}q2.2 2.2 4.4 0`} />
+          ),
+        )}
+        {awake && eyes.length === 2 && (
+          <path className="detail" d={`M21.8 ${eyeLine + 4.4}q2.2 2 4.4 0`} />
+        )}
+      </g>
       <rect x="11" y="37" width="26" height="5" rx="1.5" />
-      {eyes.map(([x, y]) =>
-        awake ? (
-          <ellipse key={x} className="eye" cx={x} cy={y} rx="1.8" ry="2.3" />
-        ) : (
-          <path key={x} className="detail" d={`M${x - 2.2} ${y}q2.2 2.2 4.4 0`} />
-        ),
-      )}
-      {awake && eyes.length === 2 && (
-        <path className="detail" d={`M21.8 ${eyeLine + 4.4}q2.2 2 4.4 0`} />
-      )}
     </svg>
   );
 }

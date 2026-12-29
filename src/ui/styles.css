@@ -1288,6 +1288,153 @@ legend,
   }
 }
 
+/* Tricks, started by useTricks.ts, which also knows how long each one takes. Lengths are in
+   units of the 48x48 drawing. */
+.character {
+  overflow: visible;
+}
+
+.performing .cross {
+  transform-origin: 24px 10px;
+  animation: spin 750ms linear 2;
+}
+
+@keyframes spin {
+  50% {
+    transform: scaleX(-1);
+  }
+}
+
+.performing .dot {
+  transform-origin: 24px 10.5px;
+  animation: inflate 1300ms ease-in-out;
+}
+
+@keyframes inflate {
+  50%,
+  62% {
+    stroke-width: 0.8; /* the outline must not grow with it */
+    transform: scale(2.3);
+  }
+
+  82% {
+    transform: scale(0.7);
+  }
+}
+
+/* A skew keeps the neck on its base. */
+.performing[data-piece='N'] .body {
+  transform-origin: 24px 37px;
+  animation: nod 700ms ease-in-out 2;
+}
+
+@keyframes nod {
+  45% {
+    transform: skewX(13deg) scaleY(0.88);
+  }
+}
+
+.performing[data-piece='R'] .body {
+  transform-origin: 24px 37px;
+  animation: stretch 1000ms ease-in-out;
+}
+
+@keyframes stretch {
+  25% {
+    transform: scale(1.1, 0.8);
+  }
+
+  55% {
+    transform: scale(0.92, 1.18);
+  }
+
+  80% {
+    transform: scale(1.03, 0.95);
+  }
+}
+
+/* Three balls, each thrown to the next point of the crown: two short throws and a high one
+   back across. Sideways and up are apart, so that each throw is an arc. */
+.performing .ball {
+  animation:
+    juggle-across 1200ms linear 2,
+    juggle-up 1200ms 2;
+}
+
+.ball.left {
+  --x1: 15px;
+  --y1: -4.5px;
+  --x2: 30px;
+  --y2: 0px;
+  --top1: -9px;
+  --top2: -9px;
+  --top3: -18px;
+}
+
+.ball.middle {
+  --x1: 15px;
+  --y1: 4.5px;
+  --x2: -15px;
+  --y2: 4.5px;
+  --top1: -4.5px;
+  --top2: -13.5px;
+  --top3: -4.5px;
+}
+
+.ball.right {
+  --x1: -30px;
+  --y1: 0px;
+  --x2: -15px;
+  --y2: -4.5px;
+  --top1: -18px;
+  --top2: -9px;
+  --top3: -9px;
+}
+
+@keyframes juggle-across {
+  33.33% {
+    translate: var(--x1) 0;
+  }
+
+  66.67% {
+    translate: var(--x2) 0;
+  }
+}
+
+@keyframes juggle-up {
+  0%,
+  33.33%,
+  66.67% {
+    animation-timing-function: ease-out;
+  }
+
+  16.67%,
+  50%,
+  83.33% {
+    animation-timing-function: ease-in;
+  }
+
+  16.67% {
+    transform: translateY(var(--top1));
+  }
+
+  33.33% {
+    transform: translateY(var(--y1));
+  }
+
+  50% {
+    transform: translateY(var(--top2));
+  }
+
+  66.67% {
+    transform: translateY(var(--y2));
+  }
+
+  83.33% {
+    transform: translateY(var(--top3));
+  }
+}
+
 .home-body,
 .home form {
   display: grid;

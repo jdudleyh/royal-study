@@ -7,7 +7,7 @@ export function Shape({ piece, plain = false }: { piece: Piece; plain?: boolean 
     case 'K':
       return (
         <>
-          <path d="M22.3 4h3.4v3.8h3.8v3.4h-3.8V16h-3.4v-4.8h-3.8V7.8h3.8z" />
+          <path className="cross" d="M22.3 4h3.4v3.8h3.8v3.4h-3.8V16h-3.4v-4.8h-3.8V7.8h3.8z" />
           <path d="M16 37 12 23c-1-5 6-9 12-5 6-4 13 0 12 5l-4 14z" />
           {!plain && <path className="detail" d="M24 19v13" />}
         </>
@@ -16,9 +16,9 @@ export function Shape({ piece, plain = false }: { piece: Piece; plain?: boolean 
       return (
         <>
           <path d="M16 37 9 15l8.5 8L24 11l6.5 12L39 15l-7 22z" />
-          <circle cx="9" cy="13" r="3" />
-          <circle cx="24" cy="8.5" r="3" />
-          <circle cx="39" cy="13" r="3" />
+          <circle className="ball left" cx="9" cy="13" r="3" />
+          <circle className="ball middle" cx="24" cy="8.5" r="3" />
+          <circle className="ball right" cx="39" cy="13" r="3" />
         </>
       );
     case 'R':
@@ -31,7 +31,7 @@ export function Shape({ piece, plain = false }: { piece: Piece; plain?: boolean 
     case 'B':
       return (
         <>
-          <circle cx="24" cy="7.5" r="3" />
+          <circle className="dot" cx="24" cy="7.5" r="3" />
           <path d="M24 11c-8 6-12 15-7 22l1 4h12l1-4c5-7 1-16-7-22z" />
           {!plain && <path className="detail" d="M24 20v9M19.5 24.5h9" />}
         </>
