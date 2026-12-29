@@ -32,6 +32,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), bugReportPlugin(), pwa],
   test: {
+    maxWorkers: 6, // more slow each other down until tests with time limits fail
     projects: [
       {
         extends: true,
