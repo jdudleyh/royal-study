@@ -14,6 +14,20 @@ const EYES: Readonly<Record<Piece, readonly Eye[]>> = {
   N: [[20, 15.5]],
 };
 
+/** The night watchman who lives in the rook, drawn where he looks out over the battlements.
+ * Kept plain, because on a phone he is only about 15 px tall. */
+function Watchman() {
+  return (
+    <g className="watchman">
+      <circle className="face" cx="24" cy="4.5" r="6.8" />
+      <path className="nightcap" d="M16.8 2.6C16.5-4 21.5-7.5 26-6.5c5 1 8 5 8.6 10.5-3-1.6-6-2-9-2-3 0-6 .2-8.8.6z" />
+      <circle className="eye" cx="21.4" cy="5" r="1.3" />
+      <circle className="eye" cx="26.6" cy="5" r="1.3" />
+      <path className="tongue" d="M21.8 8h4.4v2.6a2.2 2.2 0 0 1-4.4 0z" />
+    </g>
+  );
+}
+
 type Props = Readonly<{
   piece: Piece;
   /** Asleep, it has its eyes shut. */
@@ -35,6 +49,7 @@ export function Character({ piece, awake = true, className = '', style }: Props)
       style={style}
       data-piece={piece}
     >
+      {performing && piece === 'R' && <Watchman />}
       <g className="body">
         <Shape piece={piece} plain />
         {eyes.map(([x, y]) =>

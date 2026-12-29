@@ -3,7 +3,7 @@ import type { Piece } from '../engine/types';
 import { prefersReducedMotion } from './platform';
 
 /** How long each trick in styles.css takes, in ms. */
-const TRICK_MS: Readonly<Record<Piece, number>> = { K: 1500, Q: 2400, R: 1000, B: 1300, N: 1400 };
+const TRICK_MS: Readonly<Record<Piece, number>> = { K: 1500, Q: 2600, R: 2600, B: 1300, N: 1400 };
 const FIRST_WAIT_MS = [400, 7000] as const;
 const WAIT_MS = [6000, 14000] as const;
 
